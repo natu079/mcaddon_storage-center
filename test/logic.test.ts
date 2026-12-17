@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
+import { ITEM_ICON_TABLE, iconPathFor } from "../src/item_icons";
 import {
   NETWORK_BLOCKS,
   RACK_CAPACITY,
@@ -100,6 +101,35 @@ test("検索の正規化（全角・かな・アンダースコア）", () => {
   assert.equal(matchesSearch("minecraft:apple", "リンゴ", ["Apple", "リンゴ"]), true);
   assert.equal(matchesSearch("minecraft:white_wool", "whitewool", ["White Wool", "白色の羊毛"]), true);
   assert.equal(matchesSearch("minecraft:iron_ingot", "鉄", ["Iron Ingot", "鉄インゴット"]), true);
+});
+
+test("アイテムアイコンのパス", () => {
+  assert.equal(iconPathFor("minecraft:stone"), "textures/blocks/stone");
+  assert.equal(iconPathFor("minecraft:apple"), "textures/items/apple");
+  assert.equal(iconPathFor("minecraft:iron_ingot"), "textures/items/iron_ingot");
+  assert.equal(iconPathFor("minecraft:diamond_sword"), "textures/items/diamond_sword");
+  assert.equal(iconPathFor("minecraft:white_wool"), "textures/blocks/wool_colored_white");
+  assert.equal(
+    iconPathFor("minecraft:cow_spawn_egg"),
+    "textures/items/spawn_eggs/spawn_egg_cow"
+  );
+  assert.equal(iconPathFor("storage_center:storage_rack"), undefined);
+  assert.equal(iconPathFor("minecraft:unknown_item"), undefined);
+
+  const entries = Object.entries(ITEM_ICON_TABLE);
+  assert.ok(entries.length > 1600);
+  for (const [id, path] of entries) {
+    assert.match(id, /^[a-z0-9_]+$/);
+    assert.match(path, /^textures\/(items|blocks)\/[A-Za-z0-9_/]+$/);
+    assert.ok(!path.endsWith(".png"), path);
+  }
+
+  const vanillaItems = new Set<string>(Object.values(MinecraftItemTypes));
+  let mapped = 0;
+  for (const item of vanillaItems) {
+    if (iconPathFor(item)) mapped++;
+  }
+  assert.ok(mapped >= vanillaItems.size - 5, `mapped ${mapped}/${vanillaItems.size}`);
 });
 
 test("検索スコアの順位付け", () => {

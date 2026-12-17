@@ -9,6 +9,7 @@ import type {
   Player,
   Vector3,
 } from "@minecraft/server";
+import { iconPathFor } from "./item_icons";
 import { ITEM_NAME_TABLE } from "./item_names";
 import {
   Lang,
@@ -610,7 +611,10 @@ function openItemList(
   > = [];
 
   for (const entry of slice) {
-    form.button(`${displayName(entry.typeId, lang)} × ${formatNumber(entry.count)}`);
+    const label = `${displayName(entry.typeId, lang)} × ${formatNumber(entry.count)}`;
+    const icon = iconPathFor(entry.typeId);
+    if (icon) form.button(label, icon);
+    else form.button(label);
     actions.push({ kind: "item", typeId: entry.typeId });
   }
   form.button(lang === "en" ? "Search" : "検索");
