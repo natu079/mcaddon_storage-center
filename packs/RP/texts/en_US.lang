@@ -1,0 +1,4 @@
+tile.storage_center:storage_core.name=Storage Core
+tile.storage_center:storage_rack.name=Storage Rack
+tile.storage_center:storage_terminal.name=Storage Terminal
+tile.storage_center:storage_cable.name=Storage Cable

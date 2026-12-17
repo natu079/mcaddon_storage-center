@@ -9,7 +9,8 @@
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "regen-uuids": "node scripts/regen-uuids.mjs",
-    "clean": "rm -rf build dist"
+    "clean": "rm -rf build dist",
+    "test": "node scripts/run-tests.mjs"
   },
   "devDependencies": {
     "@minecraft/server": "2.12.0",
