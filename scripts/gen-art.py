@@ -11,6 +11,7 @@ BP = ROOT / "packs" / "BP"
 RP = ROOT / "packs" / "RP"
 ART = ROOT / "art"
 BLOCKS = RP / "textures" / "blocks"
+UI = RP / "textures" / "ui"
 
 OUTLINE = (17, 23, 30, 255)
 DARK = (29, 38, 48, 255)
@@ -169,9 +170,27 @@ def make_icon() -> Image.Image:
     return img
 
 
+def make_item_placeholder() -> Image.Image:
+    img = canvas(16, 16, (0, 0, 0, 0))
+    rect(img, 0, 0, 15, 15, OUTLINE)
+    rect(img, 1, 1, 14, 14, SLATE)
+    rect(img, 2, 2, 13, 13, DARK)
+    # corner accents
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        img.putpixel((x, y), TEAL)
+    # question mark
+    rect(img, 6, 4, 9, 4, CYAN)
+    rect(img, 10, 5, 10, 6, CYAN)
+    rect(img, 9, 7, 9, 7, CYAN)
+    rect(img, 7, 8, 8, 10, WHITE)
+    rect(img, 7, 12, 8, 12, WHITE)
+    return img
+
+
 def main() -> None:
     ART.mkdir(parents=True, exist_ok=True)
     BLOCKS.mkdir(parents=True, exist_ok=True)
+    UI.mkdir(parents=True, exist_ok=True)
 
     textures = {
         "storage_center_core": make_core(),
@@ -181,6 +200,10 @@ def main() -> None:
     }
     for name, img in textures.items():
         img.resize((16, 16), Image.NEAREST).save(BLOCKS / f"{name}.png")
+
+    make_item_placeholder().resize((32, 32), Image.NEAREST).save(
+        UI / "storage_center_item_placeholder.png"
+    )
 
     icon = make_icon()
     icon.resize((1024, 1024), Image.NEAREST).save(ART / "pack_icon_1024.png")
