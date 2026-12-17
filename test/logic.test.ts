@@ -13,11 +13,13 @@ import {
   formatNumber,
   isSupportedContainer,
   matchesSearch,
+  normalizeSearchText,
   parseRackJson,
   prettyTypeId,
   rackTotal,
   removeFromRackCounts,
   sanitizeCounts,
+  searchScore,
   splitAmount,
 } from "../src/logic";
 
@@ -89,6 +91,24 @@ test("検索と表示名", () => {
   assert.equal(matchesSearch("minecraft:cobblestone", "iron", ["Cobblestone", "丸石"]), false);
   assert.equal(matchesSearch("minecraft:cobblestone", "  ", []), true);
   assert.equal(prettyTypeId("minecraft:iron_ingot"), "Iron Ingot");
+});
+
+test("検索の正規化（全角・かな・アンダースコア）", () => {
+  assert.equal(normalizeSearchText("  ＷＨＩＴＥ＿ＷＯＯＬ "), "white wool");
+  assert.equal(normalizeSearchText("リンゴ"), "りんご");
+  assert.equal(matchesSearch("minecraft:apple", "りんご", ["Apple", "リンゴ"]), true);
+  assert.equal(matchesSearch("minecraft:apple", "リンゴ", ["Apple", "リンゴ"]), true);
+  assert.equal(matchesSearch("minecraft:white_wool", "whitewool", ["White Wool", "白色の羊毛"]), true);
+  assert.equal(matchesSearch("minecraft:iron_ingot", "鉄", ["Iron Ingot", "鉄インゴット"]), true);
+});
+
+test("検索スコアの順位付け", () => {
+  const names = ["Stone Bricks", "丸石"];
+  assert.equal(searchScore("minecraft:stone", "stone", names), 0);
+  assert.equal(searchScore("minecraft:stone_bricks", "stone", names), 1);
+  assert.equal(searchScore("minecraft:cobblestone", "stone", ["Cobblestone", "丸石"]), 3);
+  assert.equal(searchScore("minecraft:cobblestone", "iron", ["Cobblestone", "丸石"]), Infinity);
+  assert.equal(searchScore("minecraft:cobblestone", "", ["Cobblestone", "丸石"]), 0);
 });
 
 test("レシピの素材が Bedrock に存在する", () => {

@@ -24,11 +24,11 @@ import {
   addToRackCounts,
   formatNumber,
   isSupportedContainer,
-  matchesSearch,
   parseRackJson,
   prettyTypeId,
   rackTotal,
   removeFromRackCounts,
+  searchScore,
   splitAmount,
   sumCounts,
 } from "./logic";
@@ -419,11 +419,13 @@ function openMainMenu(
     .then((response) => {
       if (response.canceled || response.selection === undefined) return;
       if (response.selection === 0) {
-        depositHeld(player, dimensionId, terminalLoc);
+        system.run(() => depositHeld(player, dimensionId, terminalLoc));
       } else if (response.selection === 1) {
-        openItemList(player, dimensionId, terminalLoc, 0, "");
+        system.run(() =>
+          openItemList(player, dimensionId, terminalLoc, { page: 0, query: "" })
+        );
       } else if (response.selection === 2) {
-        openSearchForm(player, dimensionId, terminalLoc);
+        system.run(() => openSearchForm(player, dimensionId, terminalLoc, "", null));
       }
     })
     .catch(() => {});
@@ -512,9 +514,15 @@ function depositHeld(player: Player, dimensionId: string, terminalLoc: Vector3):
   system.run(() => openMainMenu(player, dimensionId, terminalLoc, notice));
 }
 
+interface ListState {
+  page: number;
+  query: string;
+}
+
 interface ItemEntry {
   typeId: string;
   count: number;
+  score: number;
 }
 
 function collectEntries(snapshot: NetworkSnapshot, lang: Lang, query: string): ItemEntry[] {
@@ -522,10 +530,12 @@ function collectEntries(snapshot: NetworkSnapshot, lang: Lang, query: string): I
   for (const [typeId, count] of snapshot.itemTotals) {
     if (count <= 0) continue;
     const pair = itemNamePair(typeId);
-    if (!matchesSearch(typeId, query, [pair.en, pair.ja])) continue;
-    entries.push({ typeId, count });
+    const score = searchScore(typeId, query, [pair.en, pair.ja]);
+    if (!Number.isFinite(score)) continue;
+    entries.push({ typeId, count, score });
   }
   entries.sort((a, b) => {
+    if (a.score !== b.score) return a.score - b.score;
     const an = displayName(a.typeId, lang);
     const bn = displayName(b.typeId, lang);
     return an.localeCompare(bn) || a.typeId.localeCompare(b.typeId);
@@ -537,17 +547,49 @@ function openItemList(
   player: Player,
   dimensionId: string,
   terminalLoc: Vector3,
-  page: number,
-  query: string
+  state: ListState,
+  notice = ""
 ): void {
   const lang = langOf(player);
   const snapshot = scanNetwork(dimensionId, terminalLoc);
   if (networkError(player, lang, snapshot) || !snapshot) return;
 
+  const query = state.query.trim();
   const entries = collectEntries(snapshot, lang, query);
   const pageCount = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
-  const safePage = Math.min(Math.max(0, page), pageCount - 1);
+  const safePage = Math.min(Math.max(0, state.page), pageCount - 1);
   const slice = entries.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const kindCount = snapshot.itemTotals.size;
+
+  const lines: string[] = [
+    lang === "en" ? `Page: ${safePage + 1} / ${pageCount}` : `ページ: ${safePage + 1} / ${pageCount}`,
+  ];
+  if (query) {
+    lines.push(
+      lang === "en"
+        ? `Matches: ${entries.length} of ${kindCount} item types`
+        : `一致: ${entries.length}件 / 全${kindCount}種`
+    );
+    lines.push(
+      lang === "en"
+        ? `Search: "${query}" — change it from Search, or leave it empty to show all.`
+        : `検索: 「${query}」 — 検索ボタンで変更、空欄で全表示`
+    );
+  } else {
+    lines.push(
+      lang === "en" ? `Stored item types: ${kindCount}` : `収納中のアイテム: ${kindCount}種`
+    );
+  }
+  if (entries.length === 0) {
+    lines.push(
+      lang === "en"
+        ? "No matching items. Try another name from Search."
+        : "一致するアイテムがありません。「検索」から別の名前を試してください。"
+    );
+  }
+  if (notice) {
+    lines.push("", notice);
+  }
 
   const form = new ActionFormData()
     .title(
@@ -557,19 +599,22 @@ function openItemList(
           ? "Withdraw items"
           : "アイテムを取り出す"
     )
-    .body(
-      `${lang === "en" ? "Page" : "ページ"}: ${safePage + 1} / ${pageCount}\n` +
-        `${lang === "en" ? "Items" : "アイテム"}: ${entries.length}`
-    );
+    .body(lines.join("\n"));
 
   const actions: Array<
-    { kind: "item"; typeId: string } | { kind: "prev" } | { kind: "next" } | { kind: "back" }
+    | { kind: "item"; typeId: string }
+    | { kind: "search" }
+    | { kind: "prev" }
+    | { kind: "next" }
+    | { kind: "back" }
   > = [];
 
   for (const entry of slice) {
     form.button(`${displayName(entry.typeId, lang)} × ${formatNumber(entry.count)}`);
     actions.push({ kind: "item", typeId: entry.typeId });
   }
+  form.button(lang === "en" ? "Search" : "検索");
+  actions.push({ kind: "search" });
   if (safePage > 0) {
     form.button(lang === "en" ? "Previous" : "前へ");
     actions.push({ kind: "prev" });
@@ -581,6 +626,8 @@ function openItemList(
   form.button(lang === "en" ? "Back" : "戻る");
   actions.push({ kind: "back" });
 
+  const currentState: ListState = { page: safePage, query };
+
   form
     .show(player)
     .then((response) => {
@@ -588,32 +635,63 @@ function openItemList(
       const action = actions[response.selection];
       if (!action) return;
       if (action.kind === "item") {
-        system.run(() => openWithdrawMenu(player, dimensionId, terminalLoc, action.typeId));
+        system.run(() =>
+          openWithdrawMenu(player, dimensionId, terminalLoc, action.typeId, currentState)
+        );
+      } else if (action.kind === "search") {
+        system.run(() =>
+          openSearchForm(player, dimensionId, terminalLoc, query, currentState)
+        );
       } else if (action.kind === "prev") {
-        openItemList(player, dimensionId, terminalLoc, safePage - 1, query);
+        system.run(() =>
+          openItemList(player, dimensionId, terminalLoc, {
+            page: safePage - 1,
+            query,
+          })
+        );
       } else if (action.kind === "next") {
-        openItemList(player, dimensionId, terminalLoc, safePage + 1, query);
+        system.run(() =>
+          openItemList(player, dimensionId, terminalLoc, {
+            page: safePage + 1,
+            query,
+          })
+        );
       } else {
-        openMainMenu(player, dimensionId, terminalLoc);
+        system.run(() => openMainMenu(player, dimensionId, terminalLoc));
       }
     })
     .catch(() => {});
 }
 
-function openSearchForm(player: Player, dimensionId: string, terminalLoc: Vector3): void {
+function openSearchForm(
+  player: Player,
+  dimensionId: string,
+  terminalLoc: Vector3,
+  initialQuery: string,
+  returnState: ListState | null
+): void {
   const lang = langOf(player);
   new ModalFormData()
-    .title(lang === "en" ? "Search" : "検索")
+    .title(lang === "en" ? "Search items" : "アイテム検索")
     .textField(
       lang === "en" ? "Item name" : "アイテム名",
-      lang === "en" ? "e.g. Cobblestone" : "例: 丸石"
+      lang === "en"
+        ? "e.g. cobblestone / white wool (empty = show all)"
+        : "例: 丸石 / りんご / cobblestone（空欄で全表示）",
+      { defaultValue: initialQuery }
     )
     .submitButton(lang === "en" ? "Search" : "検索")
     .show(player)
     .then((response) => {
-      if (response.canceled) return;
+      if (response.canceled) {
+        system.run(() => {
+          if (returnState) openItemList(player, dimensionId, terminalLoc, returnState);
+          else openMainMenu(player, dimensionId, terminalLoc);
+        });
+        return;
+      }
       const query = String(response.formValues?.[0] ?? "").trim();
-      system.run(() => openItemList(player, dimensionId, terminalLoc, 0, query));
+      system.run(() => openItemList(player, dimensionId, terminalLoc, { page: 0, query }));
     })
     .catch(() => {});
 }
@@ -622,14 +700,15 @@ function openWithdrawMenu(
   player: Player,
   dimensionId: string,
   terminalLoc: Vector3,
-  typeId: string
+  typeId: string,
+  listState: ListState
 ): void {
   const lang = langOf(player);
   const snapshot = scanNetwork(dimensionId, terminalLoc);
   if (networkError(player, lang, snapshot) || !snapshot) return;
   const count = snapshot.itemTotals.get(typeId) ?? 0;
   if (count <= 0) {
-    system.run(() => openItemList(player, dimensionId, terminalLoc, 0, ""));
+    system.run(() => openItemList(player, dimensionId, terminalLoc, listState));
     return;
   }
   const name = displayName(typeId, lang);
@@ -649,13 +728,19 @@ function openWithdrawMenu(
     .then((response) => {
       if (response.canceled || response.selection === undefined) return;
       if (response.selection === 0) {
-        withdrawItem(player, dimensionId, terminalLoc, typeId, 1);
+        system.run(() =>
+          withdrawItem(player, dimensionId, terminalLoc, typeId, 1, listState)
+        );
       } else if (response.selection === 1) {
-        withdrawItem(player, dimensionId, terminalLoc, typeId, take64);
+        system.run(() =>
+          withdrawItem(player, dimensionId, terminalLoc, typeId, take64, listState)
+        );
       } else if (response.selection === 2) {
-        withdrawItem(player, dimensionId, terminalLoc, typeId, count);
+        system.run(() =>
+          withdrawItem(player, dimensionId, terminalLoc, typeId, count, listState)
+        );
       } else {
-        openItemList(player, dimensionId, terminalLoc, 0, "");
+        system.run(() => openItemList(player, dimensionId, terminalLoc, listState));
       }
     })
     .catch(() => {});
@@ -666,7 +751,8 @@ function withdrawItem(
   dimensionId: string,
   terminalLoc: Vector3,
   typeId: string,
-  requested: number
+  requested: number,
+  listState: ListState
 ): void {
   const lang = langOf(player);
   const snapshot = scanNetwork(dimensionId, terminalLoc);
@@ -675,7 +761,7 @@ function withdrawItem(
   const available = snapshot.itemTotals.get(typeId) ?? 0;
   const want = Math.min(Math.max(0, Math.floor(requested)), available);
   if (want <= 0) {
-    system.run(() => openMainMenu(player, dimensionId, terminalLoc));
+    system.run(() => openItemList(player, dimensionId, terminalLoc, listState));
     return;
   }
 
@@ -784,7 +870,7 @@ function withdrawItem(
       : lang === "en"
         ? `${name} could not be withdrawn.`
         : `${name} を取り出せませんでした。`;
-  system.run(() => openMainMenu(player, dimensionId, terminalLoc, notice));
+  system.run(() => openItemList(player, dimensionId, terminalLoc, listState, notice));
 }
 
 function showRackInfo(player: Player, block: Block): void {

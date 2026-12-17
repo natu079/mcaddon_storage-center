@@ -107,11 +107,54 @@ export function isSupportedContainer(typeId: string): boolean {
   return false;
 }
 
+/** Normalize search text: NFKC, lower-case, katakana -> hiragana, underscores to spaces. */
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Relevance score for an item. Lower is better:
+ * 0 = exact match, 1 = prefix match, 2 = word-start match, 3 = substring match,
+ * Infinity = no match. An empty query matches everything with score 0.
+ */
+export function searchScore(typeId: string, query: string, names: string[]): number {
+  const q = normalizeSearchText(query);
+  if (!q) return 0;
+  const compactQuery = q.replace(/\s+/g, "");
+  const short = typeId.replace(/^minecraft:/, "");
+  const candidates = [typeId, short, ...names]
+    .map(normalizeSearchText)
+    .filter((candidate) => candidate.length > 0);
+
+  let best = Infinity;
+  for (const candidate of candidates) {
+    if (candidate === q) return 0;
+    if (candidate.startsWith(q)) {
+      best = Math.min(best, 1);
+    } else {
+      const index = candidate.indexOf(q);
+      if (index >= 0) {
+        best = Math.min(best, candidate.charAt(index - 1) === " " ? 2 : 3);
+      }
+    }
+    if (!compactQuery) continue;
+    const compact = candidate.replace(/\s+/g, "");
+    if (compact === candidate) continue;
+    if (compact === compactQuery) return 0;
+    if (compact.startsWith(compactQuery)) best = Math.min(best, 1);
+    else if (compact.includes(compactQuery)) best = Math.min(best, 3);
+  }
+  return best;
+}
+
 export function matchesSearch(typeId: string, query: string, names: string[]): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  if (typeId.toLowerCase().includes(q)) return true;
-  return names.some((name) => name.toLowerCase().includes(q));
+  return searchScore(typeId, query, names) < Infinity;
 }
 
 export function prettyTypeId(typeId: string): string {
