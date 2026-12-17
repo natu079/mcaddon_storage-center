@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "storage-center RP",
+    "description": "storage-center resource pack",
+    "uuid": "6e933290-71d1-4694-9244-6639464253f1",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "a26ad701-1bce-4b05-8706-8a0ac747b464",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

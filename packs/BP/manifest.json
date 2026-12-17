@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "storage-center BP",
+    "description": "storage-center behavior pack",
+    "uuid": "47cac6f9-0151-4b3b-ac4e-b299364765b5",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "c9bc51a0-6451-4930-9916-9d5e89fb15ea",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "804d3fba-032f-43f9-88d1-e14ed6f7980c",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.12.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.4.0"
+    },
+    {
+      "uuid": "6e933290-71d1-4694-9244-6639464253f1",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}
