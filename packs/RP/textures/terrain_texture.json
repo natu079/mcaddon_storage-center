@@ -4,17 +4,14 @@
   "padding": 8,
   "num_mip_levels": 4,
   "texture_data": {
-    "storage_center_core": {
-      "textures": "textures/blocks/storage_center_core"
-    },
     "storage_center_rack": {
       "textures": "textures/blocks/storage_center_rack"
     },
     "storage_center_terminal": {
       "textures": "textures/blocks/storage_center_terminal"
     },
-    "storage_center_cable": {
-      "textures": "textures/blocks/storage_center_cable"
+    "storage_center_dedicated_storage": {
+      "textures": "textures/blocks/storage_center_dedicated_storage"
     }
   }
 }

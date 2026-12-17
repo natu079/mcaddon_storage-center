@@ -1,11 +1,4 @@
-import {
-  ActionFormData,
-  CustomForm,
-  ModalFormData,
-  ObservableBoolean,
-  ObservableString,
-} from "@minecraft/server-ui";
-import type { ButtonData } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { ItemStack, system, world } from "@minecraft/server";
 import type {
   Block,
@@ -24,8 +17,7 @@ import {
   NETWORK_BLOCKS,
   PAGE_SIZE,
   RACK_CAPACITY,
-  STORAGE_CABLE,
-  STORAGE_CORE,
+  STORAGE_DEDICATED,
   STORAGE_RACK,
   STORAGE_TERMINAL,
   ItemCounts,
@@ -50,13 +42,7 @@ const DIRECTIONS: Vector3[] = [
   { x: 0, y: 0, z: -1 },
 ];
 
-// Vanilla resource pack UUID and this add-on's RP UUID for CustomForm images.
-const VANILLA_PACK_UUID = "0575c61f-a5da-4b7f-9961-ffda2908861e";
-const STORAGE_CENTER_RP_UUID = "6e933290-71d1-4694-9244-6639464253f1";
-const ITEM_PLACEHOLDER_ICON = "textures/ui/storage_center_item_placeholder";
-const GRID_COLUMNS = 3;
-const GRID_ROWS = 4;
-const GRID_PAGE_SIZE = GRID_COLUMNS * GRID_ROWS;
+
 
 interface RackLink {
   key: string;
@@ -73,7 +59,6 @@ interface ContainerLink {
 interface NetworkSnapshot {
   dimensionId: string;
   terminalLoc: Vector3;
-  hasCore: boolean;
   truncated: boolean;
   racks: RackLink[];
   containers: ContainerLink[];
@@ -250,14 +235,13 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
   } catch {
     return null;
   }
-  if (!startBlock || startBlock.typeId !== STORAGE_TERMINAL) return null;
+  if (!startBlock || !NETWORK_BLOCKS.has(startBlock.typeId)) return null;
 
   const queue: Vector3[] = [start];
   const visited = new Set<string>();
   const rackLocs: Vector3[] = [];
   const containerLocs: Vector3[] = [];
   const containerSeen = new Set<string>();
-  let hasCore = false;
   let truncated = false;
 
   while (queue.length > 0) {
@@ -277,7 +261,6 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
       continue;
     }
     if (!block || !NETWORK_BLOCKS.has(block.typeId)) continue;
-    if (block.typeId === STORAGE_CORE) hasCore = true;
     if (block.typeId === STORAGE_RACK) rackLocs.push(loc);
 
     for (const dir of DIRECTIONS) {
@@ -366,7 +349,6 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
   return {
     dimensionId,
     terminalLoc: start,
-    hasCore,
     truncated,
     racks,
     containers,
@@ -378,7 +360,11 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
 
 function networkError(player: Player, lang: Lang, snapshot: NetworkSnapshot | null): boolean {
   if (!snapshot) {
-    tell(player, lang, lang === "en" ? "Terminal not found." : "ターミナルが見つかりません。");
+    tell(
+      player,
+      lang,
+      lang === "en" ? "Storage network not found." : "ストレージネットワークが見つかりません。"
+    );
     return true;
   }
   if (snapshot.truncated) {
@@ -391,27 +377,17 @@ function networkError(player: Player, lang: Lang, snapshot: NetworkSnapshot | nu
     );
     return true;
   }
-  if (!snapshot.hasCore) {
-    tell(
-      player,
-      lang,
-      lang === "en"
-        ? "No Storage Core connected. Connect a core with cables."
-        : "ストレージコアに接続されていません。ケーブルでコアとつないでください。"
-    );
-    return true;
-  }
   return false;
 }
 
-function openMainMenu(
+function openDepositMenu(
   player: Player,
   dimensionId: string,
-  terminalLoc: Vector3,
+  anchorLoc: Vector3,
   notice = ""
 ): void {
   const lang = langOf(player);
-  const snapshot = scanNetwork(dimensionId, terminalLoc);
+  const snapshot = scanNetwork(dimensionId, anchorLoc);
   if (networkError(player, lang, snapshot) || !snapshot) return;
 
   const totalItems = sumCounts(snapshot.itemTotals.values());
@@ -423,28 +399,48 @@ function openMainMenu(
     (notice ? `\n\n${notice}` : "");
 
   const form = new ActionFormData()
-    .title(lang === "en" ? "Storage Center" : "ストレージセンター")
+    .title(lang === "en" ? "Dedicated Storage" : "専用ストレージ")
     .body(body)
     .button(lang === "en" ? "Deposit held items" : "手持ちを預ける")
-    .button(lang === "en" ? "Withdraw items" : "アイテムを取り出す")
     .button(lang === "en" ? "Close" : "閉じる");
 
   form
     .show(player)
     .then((response) => {
-      if (response.canceled || response.selection === undefined) return;
+      if (response.canceled || response.selection === undefined || response.selection === 1) {
+        system.run(() => refreshAfterDepositClose(player, dimensionId, anchorLoc));
+        return;
+      }
       if (response.selection === 0) {
-        system.run(() => depositHeld(player, dimensionId, terminalLoc));
-      } else if (response.selection === 1) {
-        system.run(() => openWithdrawCenter(player, dimensionId, terminalLoc));
+        system.run(() => depositHeld(player, dimensionId, anchorLoc));
       }
     })
     .catch(() => {});
 }
 
-function depositHeld(player: Player, dimensionId: string, terminalLoc: Vector3): void {
+function refreshAfterDepositClose(
+  player: Player,
+  dimensionId: string,
+  anchorLoc: Vector3
+): void {
   const lang = langOf(player);
-  const snapshot = scanNetwork(dimensionId, terminalLoc);
+  const snapshot = scanNetwork(dimensionId, anchorLoc);
+  if (!snapshot) return;
+  const totalItems = sumCounts(snapshot.itemTotals.values());
+  const kindCount = snapshot.itemTotals.size;
+  actionBar(
+    player,
+    `${prefix(lang)} ${
+      lang === "en"
+        ? `Updated: ${formatNumber(totalItems)} items (${kindCount} types)`
+        : `更新しました: ${formatNumber(totalItems)}個（${kindCount}種）`
+    }`
+  );
+}
+
+function depositHeld(player: Player, dimensionId: string, anchorLoc: Vector3): void {
+  const lang = langOf(player);
+  const snapshot = scanNetwork(dimensionId, anchorLoc);
   if (networkError(player, lang, snapshot) || !snapshot) return;
 
   const inventory = getPlayerContainer(player);
@@ -522,7 +518,7 @@ function depositHeld(player: Player, dimensionId: string, terminalLoc: Vector3):
       : lang === "en"
         ? "No items could be deposited."
         : "預けられるアイテムがありませんでした。";
-  system.run(() => openMainMenu(player, dimensionId, terminalLoc, notice));
+  system.run(() => openDepositMenu(player, dimensionId, anchorLoc, notice));
 }
 
 interface ListState {
@@ -607,8 +603,8 @@ function openItemList(
       query
         ? `${lang === "en" ? "Search" : "検索"}: ${query}`
         : lang === "en"
-          ? "Withdraw items"
-          : "アイテムを取り出す"
+          ? "Storage"
+          : "ストレージ"
     )
     .body(lines.join("\n"));
 
@@ -617,7 +613,7 @@ function openItemList(
     | { kind: "search" }
     | { kind: "prev" }
     | { kind: "next" }
-    | { kind: "back" }
+    | { kind: "close" }
   > = [];
 
   for (const entry of slice) {
@@ -637,8 +633,8 @@ function openItemList(
     form.button(lang === "en" ? "Next" : "次へ");
     actions.push({ kind: "next" });
   }
-  form.button(lang === "en" ? "Back" : "戻る");
-  actions.push({ kind: "back" });
+  form.button(lang === "en" ? "Close" : "閉じる");
+  actions.push({ kind: "close" });
 
   const currentState: ListState = { page: safePage, query };
 
@@ -670,8 +666,6 @@ function openItemList(
             query,
           })
         );
-      } else {
-        system.run(() => openMainMenu(player, dimensionId, terminalLoc));
       }
     })
     .catch(() => {});
@@ -699,8 +693,12 @@ function openSearchForm(
     .then((response) => {
       if (response.canceled) {
         system.run(() => {
-          if (returnState) openItemList(player, dimensionId, terminalLoc, returnState);
-          else openMainMenu(player, dimensionId, terminalLoc);
+          openItemList(
+            player,
+            dimensionId,
+            terminalLoc,
+            returnState ?? { page: 0, query: "" }
+          );
         });
         return;
       }
@@ -726,36 +724,141 @@ function openWithdrawMenu(
     return;
   }
   const name = displayName(typeId, lang);
-  const take64 = Math.min(64, count);
+  const stackTake = Math.min(Math.max(1, maxAmountOf(typeId)), count);
 
   new ActionFormData()
     .title(name)
     .body(
       `${lang === "en" ? "Stored" : "在庫"}: ${formatNumber(count)}\n` +
-        `${lang === "en" ? "Choose how many to withdraw." : "取り出す数を選んでください。"}`
+        `${lang === "en" ? `1 stack: ${formatNumber(stackTake)}` : `1スタック: ${formatNumber(stackTake)}個`}\n\n` +
+        `${lang === "en" ? "What would you like to do?" : "取り出し方法を選んでください。"}`
     )
-    .button(lang === "en" ? "Take 1" : "1個")
-    .button(lang === "en" ? `Take ${take64}` : `${take64}個`)
-    .button(lang === "en" ? `Take all (${formatNumber(count)})` : `全部 (${formatNumber(count)}個)`)
-    .button(lang === "en" ? "Back" : "戻る")
+    .button(
+      lang === "en"
+        ? `Take 1 stack (${formatNumber(stackTake)})`
+        : `取り出し（1スタック = ${formatNumber(stackTake)}個）`
+    )
+    .button(lang === "en" ? "Quantity details" : "数量詳細")
     .show(player)
     .then((response) => {
       if (response.canceled || response.selection === undefined) return;
+      if (response.selection === 0) {
+        system.run(() =>
+          withdrawItem(player, dimensionId, terminalLoc, typeId, stackTake, listState)
+        );
+      } else {
+        system.run(() =>
+          openQuantityMenu(player, dimensionId, terminalLoc, typeId, listState)
+        );
+      }
+    })
+    .catch(() => {});
+}
+
+function openQuantityMenu(
+  player: Player,
+  dimensionId: string,
+  terminalLoc: Vector3,
+  typeId: string,
+  listState: ListState
+): void {
+  const lang = langOf(player);
+  const snapshot = scanNetwork(dimensionId, terminalLoc);
+  if (networkError(player, lang, snapshot) || !snapshot) return;
+  const count = snapshot.itemTotals.get(typeId) ?? 0;
+  if (count <= 0) {
+    system.run(() => openItemList(player, dimensionId, terminalLoc, listState));
+    return;
+  }
+  const name = displayName(typeId, lang);
+  const stackTake = Math.min(Math.max(1, maxAmountOf(typeId)), count);
+
+  new ActionFormData()
+    .title(lang === "en" ? `${name} — Quantity` : `${name} — 数量詳細`)
+    .body(
+      `${lang === "en" ? "Stored" : "在庫"}: ${formatNumber(count)}\n` +
+        `${lang === "en" ? `1 stack: ${formatNumber(stackTake)}` : `1スタック: ${formatNumber(stackTake)}個`}`
+    )
+    .button(lang === "en" ? "Take 1" : "1個")
+    .button(
+      lang === "en"
+        ? `Take 1 stack (${formatNumber(stackTake)})`
+        : `1スタック（${formatNumber(stackTake)}個）`
+    )
+    .button(lang === "en" ? `Take all (${formatNumber(count)})` : `全部（${formatNumber(count)}個）`)
+    .button(lang === "en" ? "Custom amount" : "任意の数")
+    .button(lang === "en" ? "Back" : "戻る")
+    .show(player)
+    .then((response) => {
+      if (response.canceled || response.selection === undefined) {
+        system.run(() => openWithdrawMenu(player, dimensionId, terminalLoc, typeId, listState));
+        return;
+      }
       if (response.selection === 0) {
         system.run(() =>
           withdrawItem(player, dimensionId, terminalLoc, typeId, 1, listState)
         );
       } else if (response.selection === 1) {
         system.run(() =>
-          withdrawItem(player, dimensionId, terminalLoc, typeId, take64, listState)
+          withdrawItem(player, dimensionId, terminalLoc, typeId, stackTake, listState)
         );
       } else if (response.selection === 2) {
         system.run(() =>
           withdrawItem(player, dimensionId, terminalLoc, typeId, count, listState)
         );
+      } else if (response.selection === 3) {
+        system.run(() =>
+          openCustomAmountForm(player, dimensionId, terminalLoc, typeId, listState, count)
+        );
       } else {
-        system.run(() => openItemList(player, dimensionId, terminalLoc, listState));
+        system.run(() => openWithdrawMenu(player, dimensionId, terminalLoc, typeId, listState));
       }
+    })
+    .catch(() => {});
+}
+
+function openCustomAmountForm(
+  player: Player,
+  dimensionId: string,
+  terminalLoc: Vector3,
+  typeId: string,
+  listState: ListState,
+  count: number
+): void {
+  const lang = langOf(player);
+  const name = displayName(typeId, lang);
+  new ModalFormData()
+    .title(lang === "en" ? `${name} — Custom amount` : `${name} — 任意の数`)
+    .textField(
+      lang === "en" ? `Amount (1-${formatNumber(count)})` : `個数（1〜${formatNumber(count)}）`,
+      lang === "en" ? "e.g. 32" : "例: 32",
+      { defaultValue: "1" }
+    )
+    .submitButton(lang === "en" ? "Withdraw" : "取り出す")
+    .show(player)
+    .then((response) => {
+      if (response.canceled) {
+        system.run(() => openQuantityMenu(player, dimensionId, terminalLoc, typeId, listState));
+        return;
+      }
+      const raw = String(response.formValues?.[0] ?? "").trim();
+      const requested = Number(raw);
+      if (!Number.isInteger(requested) || requested < 1 || requested > count) {
+        tell(
+          player,
+          lang,
+          lang === "en"
+            ? `Enter a whole number between 1 and ${formatNumber(count)}.`
+            : `1〜${formatNumber(count)} の整数を入力してください。`
+        );
+        system.run(() =>
+          openCustomAmountForm(player, dimensionId, terminalLoc, typeId, listState, count)
+        );
+        return;
+      }
+      system.run(() =>
+        withdrawItem(player, dimensionId, terminalLoc, typeId, requested, listState)
+      );
     })
     .catch(() => {});
 }
@@ -913,366 +1016,6 @@ function withdrawItem(
   system.run(() => openItemList(player, dimensionId, terminalLoc, listState, notice));
 }
 
-interface IconChoice {
-  src: string;
-  packId: string;
-}
-
-function iconChoiceFor(typeId: string | null): IconChoice {
-  if (typeId) {
-    const icon = iconPathFor(typeId);
-    if (icon) return { src: icon, packId: VANILLA_PACK_UUID };
-  }
-  return { src: ITEM_PLACEHOLDER_ICON, packId: STORAGE_CENTER_RP_UUID };
-}
-
-function openWithdrawCenter(
-  player: Player,
-  dimensionId: string,
-  terminalLoc: Vector3
-): void {
-  const lang = langOf(player);
-  const snapshot = scanNetwork(dimensionId, terminalLoc);
-  if (networkError(player, lang, snapshot) || !snapshot) return;
-  try {
-    buildWithdrawCenterForm(player, dimensionId, terminalLoc, lang, snapshot);
-  } catch (error) {
-    console.warn(`[StorageCenter] custom withdraw form failed: ${error}`);
-    tell(
-      player,
-      lang,
-      lang === "en"
-        ? "Could not open the icon view. Showing the list instead."
-        : "アイコン表示を開けなかったため、一覧表示に切り替えます。"
-    );
-    openItemList(player, dimensionId, terminalLoc, { page: 0, query: "" });
-  }
-}
-
-function buildWithdrawCenterForm(
-  player: Player,
-  dimensionId: string,
-  terminalLoc: Vector3,
-  lang: Lang,
-  initialSnapshot: NetworkSnapshot
-): void {
-  let snapshot = initialSnapshot;
-  let query = "";
-  let page = 0;
-  let selectedTypeId: string | null = null;
-  let busy = false;
-  let formOpen = true;
-
-  const selectedName = new ObservableString(
-    lang === "en" ? "Select an item" : "アイテムを選択してください"
-  );
-  const selectedStock = new ObservableString(lang === "en" ? "Stock: —" : "在庫: —");
-  const totalText = new ObservableString("");
-  const notice = new ObservableString("");
-  const selectedIconSrc = new ObservableString(ITEM_PLACEHOLDER_ICON);
-  const selectedIconPack = new ObservableString(STORAGE_CENTER_RP_UUID);
-  const queryObs = new ObservableString("", { clientWritable: true });
-  const pageText = new ObservableString("");
-  const takeDisabled = new ObservableBoolean(true);
-  const stackLabel = new ObservableString(lang === "en" ? "Take stack" : "1スタック取り出す");
-  const prevDisabled = new ObservableBoolean(true);
-  const nextDisabled = new ObservableBoolean(true);
-  const navVisible = new ObservableBoolean(false);
-
-  const slotLabels: ObservableString[] = [];
-  const slotTools: ObservableString[] = [];
-  const slotVisible: ObservableBoolean[] = [];
-  const slotIconSrc: ObservableString[] = [];
-  const slotIconPack: ObservableString[] = [];
-  const slotTypeIds: Array<string | null> = [];
-  for (let i = 0; i < GRID_PAGE_SIZE; i++) {
-    slotLabels.push(new ObservableString(" "));
-    slotTools.push(new ObservableString(""));
-    slotVisible.push(new ObservableBoolean(false));
-    slotIconSrc.push(new ObservableString(ITEM_PLACEHOLDER_ICON));
-    slotIconPack.push(new ObservableString(STORAGE_CENTER_RP_UUID));
-    slotTypeIds.push(null);
-  }
-  const rowVisible: ObservableBoolean[] = [];
-  for (let row = 0; row < GRID_ROWS; row++) {
-    rowVisible.push(new ObservableBoolean(false));
-  }
-
-  const form = new CustomForm(
-    player,
-    lang === "en" ? "Storage Center — Withdraw" : "ストレージセンター — 取り出し"
-  );
-
-  function updateSelected(): void {
-    const count = selectedTypeId ? snapshot.itemTotals.get(selectedTypeId) ?? 0 : 0;
-    if (selectedTypeId && count > 0) {
-      const typeId = selectedTypeId;
-      const name = displayName(typeId, lang);
-      selectedName.setData(lang === "en" ? `Selected: ${name}` : `選択中: ${name}`);
-      selectedStock.setData(
-        lang === "en" ? `Stock: ${formatNumber(count)}` : `在庫: ${formatNumber(count)}個`
-      );
-      const icon = iconChoiceFor(typeId);
-      selectedIconSrc.setData(icon.src);
-      selectedIconPack.setData(icon.packId);
-      takeDisabled.setData(false);
-      const stackSize = Math.min(maxAmountOf(typeId), count);
-      stackLabel.setData(
-        lang === "en"
-          ? `Take stack (${formatNumber(stackSize)})`
-          : `1スタック (${formatNumber(stackSize)}個)`
-      );
-    } else {
-      if (selectedTypeId && count <= 0) selectedTypeId = null;
-      selectedName.setData(
-        lang === "en" ? "Tap an item icon to select" : "アイテムアイコンをタップして選択"
-      );
-      selectedStock.setData(lang === "en" ? "Stock: —" : "在庫: —");
-      selectedIconSrc.setData(ITEM_PLACEHOLDER_ICON);
-      selectedIconPack.setData(STORAGE_CENTER_RP_UUID);
-      takeDisabled.setData(true);
-      stackLabel.setData(lang === "en" ? "Take stack" : "1スタック取り出す");
-    }
-  }
-
-  function renderGrid(): void {
-    const entries = collectEntries(snapshot, lang, query);
-    const pageCount = Math.max(1, Math.ceil(entries.length / GRID_PAGE_SIZE));
-    if (page < 0) page = 0;
-    if (page > pageCount - 1) page = pageCount - 1;
-    const slice = entries.slice(page * GRID_PAGE_SIZE, page * GRID_PAGE_SIZE + GRID_PAGE_SIZE);
-    const totalItems = sumCounts(snapshot.itemTotals.values());
-    const kinds = snapshot.itemTotals.size;
-    totalText.setData(
-      lang === "en"
-        ? `Total stored: ${formatNumber(totalItems)} items (${kinds} types) / Racks: ${formatNumber(snapshot.used)} / ${formatNumber(snapshot.capacity)}`
-        : `総数: ${formatNumber(totalItems)}個（${kinds}種） / ラック: ${formatNumber(snapshot.used)} / ${formatNumber(snapshot.capacity)}`
-    );
-
-    const q = query.trim();
-    if (entries.length === 0) {
-      if (q) {
-        pageText.setData(
-          lang === "en"
-            ? `No items matched "${q}". Change the search text to see more.`
-            : `「${q}」に一致するアイテムがありません。検索欄で変更してください。`
-        );
-      } else {
-        pageText.setData(
-          lang === "en" ? "There are no items in storage." : "ストレージにアイテムがありません。"
-        );
-      }
-    } else {
-      const from = page * GRID_PAGE_SIZE + 1;
-      const to = Math.min(entries.length, (page + 1) * GRID_PAGE_SIZE);
-      pageText.setData(
-        lang === "en"
-          ? `${q ? `Matches: ${entries.length} / ${kinds} types` : `${entries.length} item types`} — Page ${page + 1}/${pageCount} (${from}-${to})`
-          : `${q ? `一致: ${entries.length}件 / 全${kinds}種` : `${entries.length}種`} — ページ ${page + 1}/${pageCount}（${from}-${to}）`
-      );
-    }
-
-    for (let i = 0; i < GRID_PAGE_SIZE; i++) {
-      const entry = slice[i];
-      if (entry) {
-        const name = displayName(entry.typeId, lang);
-        slotTypeIds[i] = entry.typeId;
-        slotLabels[i]!.setData(`×${formatNumber(entry.count)}`);
-        slotTools[i]!.setData(`${name} × ${formatNumber(entry.count)}`);
-        const icon = iconChoiceFor(entry.typeId);
-        slotIconSrc[i]!.setData(icon.src);
-        slotIconPack[i]!.setData(icon.packId);
-        slotVisible[i]!.setData(true);
-      } else {
-        slotTypeIds[i] = null;
-        slotLabels[i]!.setData(" ");
-        slotTools[i]!.setData("");
-        slotVisible[i]!.setData(false);
-      }
-    }
-    for (let row = 0; row < GRID_ROWS; row++) {
-      let any = false;
-      for (let col = 0; col < GRID_COLUMNS; col++) {
-        if (slotVisible[row * GRID_COLUMNS + col]!.getData()) {
-          any = true;
-          break;
-        }
-      }
-      rowVisible[row]!.setData(any);
-    }
-    navVisible.setData(pageCount > 1);
-    prevDisabled.setData(page <= 0);
-    nextDisabled.setData(page >= pageCount - 1);
-  }
-
-  function renderAll(): void {
-    updateSelected();
-    renderGrid();
-  }
-
-  function selectSlot(index: number): void {
-    const typeId = slotTypeIds[index];
-    if (!typeId) return;
-    selectedTypeId = typeId;
-    notice.setData("");
-    updateSelected();
-  }
-
-  function requestTake(kind: "one" | "stack"): void {
-    if (busy || !selectedTypeId) return;
-    const typeId = selectedTypeId;
-    const stock = snapshot.itemTotals.get(typeId) ?? 0;
-    if (stock <= 0) {
-      updateSelected();
-      return;
-    }
-    const amount = kind === "one" ? 1 : Math.min(maxAmountOf(typeId), stock);
-    if (amount <= 0) return;
-    busy = true;
-    system.run(() => {
-      try {
-        if (!player.isValid) return;
-        const outcome = performWithdraw(player, dimensionId, terminalLoc, typeId, amount);
-        if (!outcome.ok) {
-          if (formOpen) {
-            notice.setData(
-              lang === "en" ? "Network unavailable." : "ネットワークに接続できません。"
-            );
-          }
-          return;
-        }
-        const fresh = scanNetwork(dimensionId, terminalLoc);
-        if (fresh) snapshot = fresh;
-        if (!formOpen) return;
-        notice.setData(
-          withdrawNoticeText(lang, displayName(typeId, lang), outcome.delivered, outcome.dropped)
-        );
-        if ((snapshot.itemTotals.get(typeId) ?? 0) <= 0 && selectedTypeId === typeId) {
-          selectedTypeId = null;
-        }
-        renderAll();
-      } catch (error) {
-        console.warn(`[StorageCenter] withdraw failed: ${error}`);
-      } finally {
-        busy = false;
-      }
-    });
-  }
-
-  form
-    .header(selectedName)
-    .image(selectedIconSrc, selectedIconPack, { width: 0.22 })
-    .label(selectedStock)
-    .label(totalText)
-    .multiButtonRow([
-      {
-        label: lang === "en" ? "Take 1" : "1個取り出す",
-        onClick: () => requestTake("one"),
-        options: { disabled: takeDisabled },
-      },
-      {
-        label: stackLabel,
-        onClick: () => requestTake("stack"),
-        options: { disabled: takeDisabled },
-      },
-      {
-        label: lang === "en" ? "Close" : "閉じる",
-        onClick: () => {
-          try {
-            form.close();
-          } catch {
-            // already closed
-          }
-        },
-      },
-    ])
-    .label(notice)
-    .divider()
-    .textField(lang === "en" ? "Search" : "検索", queryObs, {
-      description:
-        lang === "en"
-          ? "Filter by item name (empty = show all)"
-          : "アイテム名で絞り込み（空欄で全表示）",
-    })
-    .label(pageText);
-
-  for (let row = 0; row < GRID_ROWS; row++) {
-    const buttons: ButtonData[] = [];
-    for (let col = 0; col < GRID_COLUMNS; col++) {
-      const index = row * GRID_COLUMNS + col;
-      buttons.push({
-        label: slotLabels[index]!,
-        onClick: () => selectSlot(index),
-        options: {
-          visible: slotVisible[index]!,
-          tooltip: slotTools[index]!,
-          imageDetails: {
-            imagePackId: slotIconPack[index]!,
-            imageSrc: slotIconSrc[index]!,
-          },
-        },
-      });
-    }
-    form.multiButtonRow(buttons, { visible: rowVisible[row]! });
-  }
-
-  form
-    .multiButtonRow(
-      [
-        {
-          label: lang === "en" ? "Previous" : "前へ",
-          onClick: () => {
-            if (page > 0) {
-              page--;
-              renderGrid();
-            }
-          },
-          options: { disabled: prevDisabled },
-        },
-        {
-          label: lang === "en" ? "Next" : "次へ",
-          onClick: () => {
-            page++;
-            renderGrid();
-          },
-          options: { disabled: nextDisabled },
-        },
-      ],
-      { visible: navVisible }
-    )
-    .closeButton();
-
-  renderAll();
-
-  const querySubscription = queryObs.subscribe((value) => {
-    const nextQuery = typeof value === "string" ? value : String(value ?? "");
-    if (nextQuery === query) return;
-    query = nextQuery;
-    page = 0;
-    renderGrid();
-  });
-
-  form
-    .show()
-    .then(() => {
-      formOpen = false;
-      try {
-        queryObs.unsubscribe(querySubscription);
-      } catch {
-        // ignore
-      }
-    })
-    .catch((error) => {
-      formOpen = false;
-      try {
-        queryObs.unsubscribe(querySubscription);
-      } catch {
-        // ignore
-      }
-      console.warn(`[StorageCenter] custom withdraw form error: ${error}`);
-    });
-}
-
 function showRackInfo(player: Player, block: Block): void {
   const lang = langOf(player);
   const dimensionId = block.dimension.id;
@@ -1282,16 +1025,6 @@ function showRackInfo(player: Player, block: Block): void {
   actionBar(
     player,
     `${prefix(lang)} ${lang === "en" ? "Storage Rack" : "ストレージラック"}: ${formatNumber(total)} / ${formatNumber(RACK_CAPACITY)}`
-  );
-}
-
-function showCoreInfo(player: Player): void {
-  const lang = langOf(player);
-  actionBar(
-    player,
-    `${prefix(lang)} ${
-      lang === "en" ? "Storage Core — operate from a terminal." : "ストレージコア — ターミナルから操作してください。"
-    }`
   );
 }
 
@@ -1306,20 +1039,20 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
       if (!player) return;
       const block = event.block;
       const typeId = block.typeId;
-      if (typeId === STORAGE_TERMINAL) {
+      if (typeId === STORAGE_TERMINAL || typeId === STORAGE_DEDICATED) {
         const now = system.currentTick;
         const last = interactCooldown.get(player.id);
         if (last !== undefined && now - last < 5) return;
         interactCooldown.set(player.id, now);
         const dimensionId = block.dimension.id;
         const loc = floorLoc(block.location);
-        system.run(() => openMainMenu(player, dimensionId, loc));
+        if (typeId === STORAGE_TERMINAL) {
+          system.run(() => openItemList(player, dimensionId, loc, { page: 0, query: "" }));
+        } else {
+          system.run(() => openDepositMenu(player, dimensionId, loc));
+        }
       } else if (typeId === STORAGE_RACK) {
         showRackInfo(player, block);
-      } else if (typeId === STORAGE_CORE) {
-        showCoreInfo(player);
-      } else if (typeId === STORAGE_CABLE) {
-        // Cable is passive.
       }
     },
     onBreak: (event) => {

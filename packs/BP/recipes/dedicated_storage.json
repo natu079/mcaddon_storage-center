@@ -2,19 +2,19 @@
   "format_version": "1.20.10",
   "minecraft:recipe_shaped": {
     "description": {
-      "identifier": "storage_center:storage_core"
+      "identifier": "storage_center:dedicated_storage"
     },
     "tags": [
       "crafting_table"
     ],
     "unlock": [
       {
-        "item": "minecraft:diamond"
+        "item": "minecraft:chest"
       }
     ],
     "pattern": [
       "IRI",
-      "RDR",
+      "RCR",
       "IRI"
     ],
     "key": {
@@ -24,12 +24,12 @@
       "R": {
         "item": "minecraft:redstone"
       },
-      "D": {
-        "item": "minecraft:diamond"
+      "C": {
+        "item": "minecraft:chest"
       }
     },
     "result": {
-      "item": "storage_center:storage_core",
+      "item": "storage_center:dedicated_storage",
       "count": 1
     }
   }

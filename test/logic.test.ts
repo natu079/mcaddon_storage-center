@@ -1,13 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { ITEM_ICON_TABLE, iconPathFor } from "../src/item_icons";
 import {
   NETWORK_BLOCKS,
   RACK_CAPACITY,
-  STORAGE_CABLE,
-  STORAGE_CORE,
+  STORAGE_DEDICATED,
   STORAGE_RACK,
   STORAGE_TERMINAL,
   addToRackCounts,
@@ -25,12 +24,15 @@ import {
 } from "../src/logic";
 
 test("ネットワーク対象ブロックの定義", () => {
-  assert.equal(NETWORK_BLOCKS.size, 4);
-  assert.ok(NETWORK_BLOCKS.has(STORAGE_CORE));
+  assert.equal(NETWORK_BLOCKS.size, 3);
   assert.ok(NETWORK_BLOCKS.has(STORAGE_RACK));
   assert.ok(NETWORK_BLOCKS.has(STORAGE_TERMINAL));
-  assert.ok(NETWORK_BLOCKS.has(STORAGE_CABLE));
+  assert.ok(NETWORK_BLOCKS.has(STORAGE_DEDICATED));
   assert.equal(RACK_CAPACITY, 10000);
+  assert.equal(existsSync("packs/BP/blocks/storage_core.json"), false);
+  assert.equal(existsSync("packs/BP/blocks/storage_cable.json"), false);
+  assert.equal(existsSync("packs/BP/recipes/storage_core.json"), false);
+  assert.equal(existsSync("packs/BP/recipes/storage_cable.json"), false);
 });
 
 test("ラック内容JSONの読み込みと不正値の除外", () => {
@@ -143,7 +145,7 @@ test("検索スコアの順位付け", () => {
 
 test("レシピの素材が Bedrock に存在する", () => {
   const itemIds = new Set<string>(Object.values(MinecraftItemTypes));
-  for (const name of ["storage_cable", "storage_core", "storage_terminal", "storage_rack"]) {
+  for (const name of ["dedicated_storage", "storage_terminal", "storage_rack"]) {
     const recipe = JSON.parse(
       readFileSync(`packs/BP/recipes/${name}.json`, "utf8")
     );

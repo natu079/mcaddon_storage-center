@@ -1,13 +1,11 @@
-export const STORAGE_CORE = "storage_center:storage_core";
 export const STORAGE_RACK = "storage_center:storage_rack";
 export const STORAGE_TERMINAL = "storage_center:storage_terminal";
-export const STORAGE_CABLE = "storage_center:storage_cable";
+export const STORAGE_DEDICATED = "storage_center:dedicated_storage";
 
 export const NETWORK_BLOCKS: ReadonlySet<string> = new Set([
-  STORAGE_CORE,
   STORAGE_RACK,
   STORAGE_TERMINAL,
-  STORAGE_CABLE,
+  STORAGE_DEDICATED,
 ]);
 
 export const RACK_CAPACITY = 10000;

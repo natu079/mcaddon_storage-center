@@ -11,7 +11,6 @@ BP = ROOT / "packs" / "BP"
 RP = ROOT / "packs" / "RP"
 ART = ROOT / "art"
 BLOCKS = RP / "textures" / "blocks"
-UI = RP / "textures" / "ui"
 
 OUTLINE = (17, 23, 30, 255)
 DARK = (29, 38, 48, 255)
@@ -41,33 +40,6 @@ def rect(img: Image.Image, x0: int, y0: int, x1: int, y1: int, color) -> None:
 def frame_16() -> Image.Image:
     img = canvas(16, 16, OUTLINE)
     rect(img, 1, 1, 14, 14, DARK)
-    return img
-
-
-def make_core() -> Image.Image:
-    img = frame_16()
-    rect(img, 2, 2, 13, 13, SLATE)
-    rect(img, 3, 3, 12, 12, DARK)
-    # corner bolts
-    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
-        img.putpixel((x, y), LIGHT)
-    # side status lights
-    for y, c in ((4, GREEN), (6, CYAN), (9, YELLOW), (11, RED)):
-        img.putpixel((2, y), c)
-        img.putpixel((13, y), c)
-    # central processor core
-    rect(img, 5, 5, 10, 10, TEAL)
-    rect(img, 6, 6, 9, 9, BLUE)
-    rect(img, 7, 7, 8, 8, CYAN)
-    img.putpixel((7, 7), WHITE)
-    img.putpixel((8, 8), WHITE)
-    # radial connectors
-    for x in (7, 8):
-        img.putpixel((x, 4), CYAN)
-        img.putpixel((x, 11), CYAN)
-    for y in (7, 8):
-        img.putpixel((4, y), CYAN)
-        img.putpixel((11, y), CYAN)
     return img
 
 
@@ -113,27 +85,25 @@ def make_terminal() -> Image.Image:
     return img
 
 
-def make_cable() -> Image.Image:
+def make_dedicated_storage() -> Image.Image:
     img = frame_16()
-    rect(img, 2, 2, 13, 13, DARK)
-    # horizontal conduit
-    rect(img, 1, 6, 14, 9, SLATE)
-    rect(img, 1, 6, 14, 6, LIGHT)
-    rect(img, 1, 9, 14, 9, OUTLINE)
-    # vertical conduit
-    rect(img, 6, 1, 9, 14, SLATE)
-    rect(img, 6, 1, 6, 14, LIGHT)
-    rect(img, 9, 1, 9, 14, OUTLINE)
-    # glowing core lines
-    rect(img, 2, 7, 13, 8, TEAL)
-    rect(img, 7, 2, 8, 13, TEAL)
-    rect(img, 7, 7, 8, 8, CYAN)
-    img.putpixel((7, 7), WHITE)
-    # end connectors / bolts
-    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
-        img.putpixel((x, y), SLATE)
-    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
-        img.putpixel((x, y), LIGHT)
+    rect(img, 2, 2, 13, 13, SLATE)
+    rect(img, 2, 2, 13, 2, LIGHT)
+    # input slot at the top
+    rect(img, 3, 3, 12, 4, OUTLINE)
+    rect(img, 4, 3, 11, 3, CYAN)
+    # downward arrow into the storage
+    rect(img, 7, 5, 8, 7, GREEN)
+    rect(img, 5, 8, 10, 8, GREEN)
+    rect(img, 6, 9, 9, 9, GREEN)
+    rect(img, 7, 10, 8, 10, GREEN)
+    img.putpixel((7, 5), WHITE)
+    # drawer / indicator bar
+    rect(img, 2, 11, 13, 12, DARK)
+    rect(img, 3, 11, 12, 11, SLATE)
+    rect(img, 5, 12, 10, 12, LIGHT)
+    rect(img, 3, 13, 4, 13, YELLOW)
+    rect(img, 11, 13, 12, 13, CYAN)
     return img
 
 
@@ -170,40 +140,17 @@ def make_icon() -> Image.Image:
     return img
 
 
-def make_item_placeholder() -> Image.Image:
-    img = canvas(16, 16, (0, 0, 0, 0))
-    rect(img, 0, 0, 15, 15, OUTLINE)
-    rect(img, 1, 1, 14, 14, SLATE)
-    rect(img, 2, 2, 13, 13, DARK)
-    # corner accents
-    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
-        img.putpixel((x, y), TEAL)
-    # question mark
-    rect(img, 6, 4, 9, 4, CYAN)
-    rect(img, 10, 5, 10, 6, CYAN)
-    rect(img, 9, 7, 9, 7, CYAN)
-    rect(img, 7, 8, 8, 10, WHITE)
-    rect(img, 7, 12, 8, 12, WHITE)
-    return img
-
-
 def main() -> None:
     ART.mkdir(parents=True, exist_ok=True)
     BLOCKS.mkdir(parents=True, exist_ok=True)
-    UI.mkdir(parents=True, exist_ok=True)
 
     textures = {
-        "storage_center_core": make_core(),
         "storage_center_rack": make_rack(),
         "storage_center_terminal": make_terminal(),
-        "storage_center_cable": make_cable(),
+        "storage_center_dedicated_storage": make_dedicated_storage(),
     }
     for name, img in textures.items():
         img.resize((16, 16), Image.NEAREST).save(BLOCKS / f"{name}.png")
-
-    make_item_placeholder().resize((32, 32), Image.NEAREST).save(
-        UI / "storage_center_item_placeholder.png"
-    )
 
     icon = make_icon()
     icon.resize((1024, 1024), Image.NEAREST).save(ART / "pack_icon_1024.png")

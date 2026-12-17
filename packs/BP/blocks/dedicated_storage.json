@@ -2,7 +2,7 @@
   "format_version": "1.21.60",
   "minecraft:block": {
     "description": {
-      "identifier": "storage_center:storage_cable",
+      "identifier": "storage_center:dedicated_storage",
       "menu_category": {
         "category": "items"
       }
@@ -11,17 +11,17 @@
       "minecraft:geometry": "minecraft:geometry.full_block",
       "minecraft:material_instances": {
         "*": {
-          "texture": "storage_center_cable",
+          "texture": "storage_center_dedicated_storage",
           "render_method": "opaque"
         }
       },
       "minecraft:destructible_by_mining": {
-        "seconds_to_destroy": 0.5
+        "seconds_to_destroy": 1.5
       },
       "minecraft:destructible_by_explosion": {
-        "explosion_resistance": 6
+        "explosion_resistance": 15
       },
-      "minecraft:map_color": "#1c2832",
+      "minecraft:map_color": "#2f5f78",
       "storage_center:interactive": {}
     }
   }

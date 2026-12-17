@@ -1,4 +1,3 @@
-tile.storage_center:storage_core.name=ストレージコア
+tile.storage_center:dedicated_storage.name=専用ストレージ
 tile.storage_center:storage_rack.name=ストレージラック
 tile.storage_center:storage_terminal.name=ストレージターミナル
-tile.storage_center:storage_cable.name=ストレージケーブル
