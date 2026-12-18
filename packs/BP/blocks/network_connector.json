@@ -21,8 +21,7 @@
       "minecraft:destructible_by_explosion": {
         "explosion_resistance": 12
       },
-      "minecraft:map_color": "#2b5f7a",
-      "storage_center:interactive": {}
+      "minecraft:map_color": "#2b5f7a"
     }
   }
 }

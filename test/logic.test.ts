@@ -38,7 +38,7 @@ test("ネットワークコネクタブロックの定義", () => {
   assert.equal(block.description.identifier, STORAGE_CONNECTOR);
   assert.ok(block.components["minecraft:geometry"]);
   assert.ok(block.components["minecraft:material_instances"]);
-  assert.ok(block.components["storage_center:interactive"]);
+  assert.equal(block.components["storage_center:interactive"], undefined);
 });
 
 test("数値のカンマ区切り", () => {

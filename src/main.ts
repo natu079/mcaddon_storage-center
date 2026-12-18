@@ -47,6 +47,8 @@ interface NetworkSnapshot {
   terminalLoc: Vector3;
   truncated: boolean;
   containers: ContainerLink[];
+  usedSlots: number;
+  totalSlots: number;
   itemTotals: Map<string, number>;
 }
 
@@ -258,12 +260,16 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
   }
 
   const itemTotals = new Map<string, number>();
+  let usedSlots = 0;
+  let totalSlots = 0;
   for (const link of containers) {
     try {
       const size = link.container.size;
+      totalSlots += size;
       for (let slot = 0; slot < size; slot++) {
         const item = link.container.getItem(slot);
         if (!item) continue;
+        usedSlots += 1;
         itemTotals.set(item.typeId, (itemTotals.get(item.typeId) ?? 0) + item.amount);
       }
     } catch {
@@ -276,6 +282,8 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
     terminalLoc: start,
     truncated,
     containers,
+    usedSlots,
+    totalSlots,
     itemTotals,
   };
 }
@@ -314,7 +322,10 @@ function openDepositMenu(
 
   const totalItems = sumCounts(snapshot.itemTotals.values());
   const kindCount = snapshot.itemTotals.size;
+  const emptySlots = Math.max(0, snapshot.totalSlots - snapshot.usedSlots);
   const body =
+    `${lang === "en" ? "Used slots" : "使用中のスロット"}: ${formatNumber(snapshot.usedSlots)}\n` +
+    `${lang === "en" ? "Empty slots" : "空きスロット"}: ${formatNumber(emptySlots)}\n` +
     `${lang === "en" ? "Containers" : "接続コンテナ"}: ${snapshot.containers.length}\n` +
     `${lang === "en" ? "Items" : "アイテム"}: ${
       lang === "en"
@@ -351,14 +362,13 @@ function refreshAfterDepositClose(
   const lang = langOf(player);
   const snapshot = scanNetwork(dimensionId, anchorLoc);
   if (!snapshot) return;
-  const totalItems = sumCounts(snapshot.itemTotals.values());
-  const kindCount = snapshot.itemTotals.size;
+  const emptySlots = Math.max(0, snapshot.totalSlots - snapshot.usedSlots);
   actionBar(
     player,
     `${prefix(lang)} ${
       lang === "en"
-        ? `Updated: ${formatNumber(totalItems)} items (${kindCount} types)`
-        : `更新しました: ${formatNumber(totalItems)}個（${kindCount}種）`
+        ? `Updated: ${formatNumber(snapshot.usedSlots)} used / ${formatNumber(emptySlots)} empty slots`
+        : `更新しました: 使用中 ${formatNumber(snapshot.usedSlots)} / 空き ${formatNumber(emptySlots)}`
     }`
   );
 }
@@ -474,8 +484,15 @@ function openItemList(
   const safePage = Math.min(Math.max(0, state.page), pageCount - 1);
   const slice = entries.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const kindCount = snapshot.itemTotals.size;
+  const emptySlots = Math.max(0, snapshot.totalSlots - snapshot.usedSlots);
 
   const lines: string[] = [
+    lang === "en"
+      ? `Used slots: ${formatNumber(snapshot.usedSlots)}`
+      : `使用中のスロット: ${formatNumber(snapshot.usedSlots)}`,
+    lang === "en"
+      ? `Empty slots: ${formatNumber(emptySlots)}`
+      : `空きスロット: ${formatNumber(emptySlots)}`,
     lang === "en" ? `Page: ${safePage + 1} / ${pageCount}` : `ページ: ${safePage + 1} / ${pageCount}`,
   ];
   if (query) {
@@ -926,18 +943,6 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
         } else {
           system.run(() => openDepositMenu(player, dimensionId, loc));
         }
-      } else if (typeId === STORAGE_CONNECTOR) {
-        const lang = langOf(player);
-        const snapshot = scanNetwork(block.dimension.id, floorLoc(block.location));
-        if (!snapshot) return;
-        actionBar(
-          player,
-          `${prefix(lang)} ${
-            lang === "en"
-              ? `Connected containers: ${snapshot.containers.length}`
-              : `接続コンテナ: ${snapshot.containers.length}台`
-          }`
-        );
       }
     },
   });
