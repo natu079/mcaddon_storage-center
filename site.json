@@ -1,0 +1,90 @@
+{
+  "slug": "storage-center",
+  "title": "Storage Center",
+  "category": "Minecraft Addon",
+  "collection": "minecraft-addons",
+  "version": "1.0.0",
+  "released": "2026.12",
+  "status": "公開中",
+  "stamp": "Live",
+  "cardText": "ネットワークコネクタでつないだバニラのチェストを、ストレージターミナルからまとめて管理。アイコン付き一覧・検索・取り出しとスロット数表示に対応。",
+  "description": "ネットワークコネクタでバニラのチェストや樽、トラップチェスト、シュルカーボックスをつなぎ、ストレージターミナルからアイテムをまとめて検索・取り出しできるアドオンです。追加ブロックは「ストレージターミナル」と「ストレージネットワークコネクタ」の2種類。つないだチェストにアイテムを入れるだけで、そのままストレージとして使えます。ターミナルには使用中スロット数と空きスロット数を表示し、アイテム選択後は1スタック取り出しや数量詳細（1個 / 1スタック / 全部 / 任意の数）を選べます。取り出し成功時にはチンという効果音が鳴り、ゲーム内表示は日本語／英語に自動対応します。",
+  "facts": [
+    {
+      "label": "公開",
+      "value": "2026.12"
+    },
+    {
+      "label": "バージョン",
+      "value": "1.0.0"
+    },
+    {
+      "label": "担当",
+      "value": "企画・実装"
+    },
+    {
+      "label": "構成",
+      "value": "TypeScript / Minecraft Bedrock Script API"
+    },
+    {
+      "label": "配信",
+      "value": "CurseForge / MCPEDL / クラフターズコロニー / AORIN / GitHub"
+    }
+  ],
+  "links": [
+    {
+      "label": "CurseForge で見る",
+      "url": "https://www.curseforge.com/minecraft-bedrock/addons/storage-center",
+      "primary": true
+    },
+    {
+      "label": "MCPEDL で見る",
+      "url": "https://mcpedl.com/storage-center/"
+    },
+    {
+      "label": "クラフターズコロニーで見る",
+      "url": "https://minecraft-mcworld.com/283122/"
+    },
+    {
+      "label": "AORIN で見る",
+      "url": "https://aorin.net/v/Storage-Center-fVuG/"
+    },
+    {
+      "label": "GitHub で見る",
+      "url": "https://github.com/natu079/mcaddon_storage-center"
+    }
+  ],
+  "images": {
+    "icon": "art/pack_icon_512.png",
+    "screenshots": [
+      {
+        "src": "share/v1.0.0/screenshots/01-blocks.jpg",
+        "alt": "ストレージターミナルとネットワークコネクタ、チェスト"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/02-chest-items.jpg",
+        "alt": "接続したチェストにアイテムを入れた様子"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/03-terminal-list.jpg",
+        "alt": "ストレージターミナルのアイテム一覧（使用中・空きスロット表示）"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/04-item-actions.jpg",
+        "alt": "アイテム選択後の画面（戻る・取り出し・数量詳細）"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/05-quantity-details.jpg",
+        "alt": "数量詳細画面（1個 / 1スタック / 全部 / 任意の数）"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/06-sample-network-line.jpg",
+        "alt": "サンプル: チェストとコネクタを並べた構成"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/07-sample-network-wall.jpg",
+        "alt": "サンプル: 多数のチェストを接続した構成"
+      }
+    ]
+  }
+}

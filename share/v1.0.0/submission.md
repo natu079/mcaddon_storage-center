@@ -1,8 +1,8 @@
-# Storage Center v0.3.0 公開手順（MCPEDL / CurseForge）
+# Storage Center v1.0.0 公開手順（MCPEDL / CurseForge）
 
 ## 公開状況
 
-- GitHub Releases: 公開予定 — https://github.com/natu079/mcaddon_storage-center/releases/tag/v0.3.0
+- GitHub Releases: 公開予定 — https://github.com/natu079/mcaddon_storage-center/releases/tag/v1.0.0
 - GitHub リポジトリ: https://github.com/natu079/mcaddon_storage-center
 - CurseForge: 公開予定 — https://www.curseforge.com/minecraft-bedrock/addons/storage-center
 - MCPEDL: 同期予定 — https://mcpedl.com/storage-center/
@@ -15,8 +15,8 @@
 | --- | --- |
 | プロジェクト画像（アバター） | `art/pack_icon_512.png` |
 | MCPEDL サムネイル 720×340 | `art/mcpedl_thumbnail_720x340.png` |
-| アドオンファイル | `storage-center_v0.3.0.mcaddon` |
-| BP / RP 単体 | `storage-center_v0.3.0_BP.mcpack` / `storage-center_v0.3.0_RP.mcpack` |
+| アドオンファイル | `storage-center_v1.0.0.mcaddon` |
+| BP / RP 単体 | `storage-center_v1.0.0_BP.mcpack` / `storage-center_v1.0.0_RP.mcpack` |
 | スクリーンショット 7枚 | `screenshots/01〜07` |
 | 説明文 | `description-ja.txt` / `description-en.txt` |
 | ライセンス | MIT（ルートの `LICENSE`） |
@@ -45,7 +45,7 @@ MCPEDL 同期用に、ギャラリー内の1枚（`mcpedl_thumbnail_720x340.png`
 | Categories | `Utility`（なければ `Technology`） |
 | License | `MIT` |
 | Project Distribution | **allow 3rd party distribution を有効** |
-| Version | `0.3.0` |
+| Version | `1.0.0` |
 
 ### 短い説明（英語）
 
@@ -173,7 +173,7 @@ IRI</code></pre>
 
 1. CurseForge で Minecraft Bedrock / Addons のプロジェクトを作成（slug: `storage-center`）
 2. アバターに `pack_icon_512.png`、ギャラリーにスクリーンショット 01〜07、`mcpedl_thumbnail_720x340.png`（タイトル `MCPEDL`）を追加
-3. `storage-center_v0.3.0.mcaddon` をアップロード（Display name: `Storage Center v0.3.0`, Release / 26.70, Changelog: `First public release.`）
+3. `storage-center_v1.0.0.mcaddon` をアップロード（Display name: `Storage Center v1.0.0`, Release / 26.70, Changelog: `First public release.`）
 4. ライセンスは MIT、Project Distribution の 3rd party distribution を有効化
 5. ファイル承認後、MCPEDL のダッシュボードから CurseForge Import で同期
 6. クラフターズコロニー・AORIN にも投稿

@@ -1,12 +1,12 @@
-# Storage Center v0.3.0 共有用キット
+# Storage Center v1.0.0 共有用キット
 
 Minecraft のアドオン共有サイトにアップロードするための一式です。
 
 ## ファイル
 
-- `storage-center_v0.3.0.mcaddon` — これをアップロードするのが基本
-- `storage-center_v0.3.0_BP.mcpack` — BP 単体
-- `storage-center_v0.3.0_RP.mcpack` — RP 単体
+- `storage-center_v1.0.0.mcaddon` — これをアップロードするのが基本
+- `storage-center_v1.0.0_BP.mcpack` — BP 単体
+- `storage-center_v1.0.0_RP.mcpack` — RP 単体
 - `pack_icon_512.png` — サイトのプロジェクト画像用（チェスト入りドット絵アイコン）
 - `mcpedl_thumbnail_720x340.png` — MCPEDL 同期用サムネイル（画像タイトルを `MCPEDL` にする）
 - `description-ja.txt` / `description-en.txt` — 説明文
@@ -15,8 +15,8 @@ Minecraft のアドオン共有サイトにアップロードするための一�
 
 ## バージョン
 
-- 公開版: **v0.3.0**
-- GitHub Releases / CurseForge / MCPEDL / クラフターズコロニー / AORIN のバージョンは v0.3.0
+- 公開版: **v1.0.0**
+- GitHub Releases / CurseForge / MCPEDL / クラフターズコロニー / AORIN のバージョンは v1.0.0
 
 ## スクリーンショット
 
@@ -32,7 +32,7 @@ Minecraft のアドオン共有サイトにアップロードするための一�
 
 1. **CurseForge** — Minecraft Bedrock / Addons。MCPEDL は CurseForge から同期されるため、まず CurseForge でプロジェクトを作成します
 2. **MCPEDL** — CurseForge 側で 3rd party distribution を許可し、サムネイルのタイトルを `MCPEDL` にすると同期対象になります
-3. **GitHub Releases** — `mcaddon_storage-center` の v0.3.0 に `.mcaddon` / `.mcpack` を添付
+3. **GitHub Releases** — `mcaddon_storage-center` の v1.0.0 に `.mcaddon` / `.mcpack` を添付
 4. **クラフターズコロニー / AORIN** — 日本語向け共有サイト
 5. **公式サイト** — `site.json` を更新して `./update-site.sh storage-center`
 
