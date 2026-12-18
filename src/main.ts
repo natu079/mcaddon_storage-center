@@ -354,12 +354,13 @@ function openItemList(
   const safePage = Math.min(Math.max(0, state.page), pageCount - 1);
   const slice = entries.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const kindCount = snapshot.itemTotals.size;
+  const totalItems = Array.from(snapshot.itemTotals.values()).reduce((sum, count) => sum + count, 0);
   const emptySlots = Math.max(0, snapshot.totalSlots - snapshot.usedSlots);
 
   const lines: string[] = [
     lang === "en"
-      ? `Used slots: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(snapshot.totalSlots)}`
-      : `使用中スロット: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(snapshot.totalSlots)}`,
+      ? `Used slots: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(totalItems)}`
+      : `使用中スロット: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(totalItems)}`,
     lang === "en"
       ? `Empty slots: ${formatNumber(emptySlots)} / ${formatNumber(snapshot.totalSlots)}`
       : `空きスロット: ${formatNumber(emptySlots)} / ${formatNumber(snapshot.totalSlots)}`,
