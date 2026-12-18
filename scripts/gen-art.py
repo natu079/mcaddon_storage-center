@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 BP = ROOT / "packs" / "BP"
@@ -24,6 +24,8 @@ GREEN = (87, 224, 137, 255)
 YELLOW = (245, 204, 78, 255)
 RED = (232, 93, 93, 255)
 WHITE = (233, 246, 252, 255)
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+CLEAR = (0, 0, 0, 0)
 
 
 def canvas(w: int, h: int, color=DARK) -> Image.Image:
@@ -89,36 +91,118 @@ def make_terminal() -> Image.Image:
 
 
 def make_icon() -> Image.Image:
-    img = canvas(32, 32, (26, 39, 52, 255))
-    # border
-    rect(img, 0, 0, 31, 31, (15, 22, 30, 255))
-    rect(img, 1, 1, 30, 30, (26, 39, 52, 255))
-    rect(img, 2, 2, 29, 29, (37, 54, 70, 255))
-    # glowing background corner accents
-    rect(img, 3, 3, 5, 3, BLUE)
-    rect(img, 3, 3, 3, 5, BLUE)
-    rect(img, 28, 28, 26, 28, BLUE)
-    rect(img, 28, 28, 28, 26, BLUE)
-    # rack outer frame
-    rack_x0, rack_y0, rack_x1, rack_y1 = 6, 4, 25, 27
-    rect(img, rack_x0, rack_y0, rack_x1, rack_y1, OUTLINE)
-    rect(img, rack_x0 + 1, rack_y0 + 1, rack_x1 - 1, rack_y1 - 1, SLATE)
-    bays = [6, 13, 20]
-    colors = [GREEN, CYAN, YELLOW]
-    for i, y in enumerate(bays):
-        rect(img, 7, y, 24, y + 5, DARK)
-        rect(img, 7, y, 24, y, LIGHT)
-        rect(img, 8, y + 1, 9, y + 2, colors[i])
-        img.putpixel((8, y + 1), WHITE if i == 1 else colors[i])
-        # vent slots
-        for x in (12, 15, 18, 21):
-            rect(img, x, y + 1, x, y + 3, SLATE)
-            img.putpixel((x, y + 1), PALE)
-        rect(img, 10, y + 4, 21, y + 4, OUTLINE)
-    # bottom cyan status bar
-    rect(img, 8, 29, 23, 29, TEAL)
-    rect(img, 9, 29, 16, 29, CYAN)
+    """32x32 Storage Terminal icon with a storage-slot screen."""
+    img = canvas(32, 32, CLEAR)
+
+    # rounded dark badge
+    rect(img, 1, 0, 30, 31, OUTLINE)
+    rect(img, 0, 1, 31, 30, OUTLINE)
+    rect(img, 2, 1, 29, 30, (24, 38, 50, 255))
+    rect(img, 1, 2, 30, 29, (24, 38, 50, 255))
+    rect(img, 3, 2, 28, 29, (19, 31, 41, 255))
+    rect(img, 2, 3, 29, 28, (19, 31, 41, 255))
+    # subtle corner accents
+    for x, y in ((2, 2), (29, 2), (2, 29), (29, 29)):
+        img.putpixel((x, y), TEAL)
+    rect(img, 4, 4, 8, 4, BLUE)
+    rect(img, 4, 4, 4, 8, BLUE)
+    rect(img, 27, 27, 23, 27, BLUE)
+    rect(img, 27, 27, 27, 23, BLUE)
+
+    # terminal housing
+    rect(img, 4, 5, 27, 22, OUTLINE)
+    rect(img, 5, 6, 26, 21, SLATE)
+    rect(img, 5, 6, 26, 6, LIGHT)
+    rect(img, 4, 21, 27, 22, OUTLINE)
+
+    # screen
+    rect(img, 6, 7, 25, 18, OUTLINE)
+    rect(img, 7, 8, 24, 17, (18, 45, 58, 255))
+    rect(img, 8, 9, 23, 9, (27, 74, 94, 255))
+
+    # 3 x 2 item slots
+    slot_cols = (8, 13, 18)
+    slot_rows = (10, 14)
+    item_colors = [
+        [(245, 204, 78, 255), (87, 224, 137, 255), (72, 215, 241, 255)],
+        [(232, 93, 93, 255), (240, 244, 248, 255), (224, 152, 78, 255)],
+    ]
+    for r, sy in enumerate(slot_rows):
+        for c, sx in enumerate(slot_cols):
+            rect(img, sx, sy, sx + 3, sy + 2, (10, 31, 41, 255))
+            rect(img, sx, sy, sx + 3, sy, (31, 81, 101, 255))
+            color = item_colors[r][c]
+            rect(img, sx + 1, sy + 1, sx + 2, sy + 1, color)
+            if c != 2:
+                img.putpixel((sx + 1, sy + 1), WHITE if (r + c) % 2 == 0 else color)
+
+    # bezel LEDs
+    for x, color in ((6, GREEN), (9, YELLOW), (12, CYAN)):
+        img.putpixel((x, 20), color)
+    rect(img, 18, 20, 24, 20, DARK)
+    img.putpixel((24, 20), GREEN)
+
+    # neck and base
+    rect(img, 13, 23, 18, 24, OUTLINE)
+    rect(img, 14, 23, 17, 24, SLATE)
+    rect(img, 8, 25, 23, 27, OUTLINE)
+    rect(img, 9, 25, 22, 26, SLATE)
+    rect(img, 9, 25, 22, 25, LIGHT)
+    rect(img, 10, 28, 21, 28, OUTLINE)
+    rect(img, 11, 28, 20, 28, DARK)
+
+    # status light at top-right of housing
+    rect(img, 23, 4, 25, 4, OUTLINE)
+    img.putpixel((24, 4), GREEN)
+
     return img
+
+
+def pixel_text(text: str, size: int, scale: int, color, shadow=(20, 26, 34, 255)):
+    font = ImageFont.truetype(FONT, size)
+    box = font.getbbox(text)
+    w = box[2] - box[0] + 3
+    h = box[3] - box[1] + 3
+
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).text((1 - box[0], 1 - box[1]), text, font=font, fill=255)
+    mask = mask.point(lambda v: 255 if v >= 110 else 0)
+
+    low = Image.new("RGBA", (w + 1, h + 1), CLEAR)
+    shadow_mask = Image.new("L", (w + 1, h + 1), 0)
+    shadow_mask.paste(mask, (1, 1))
+    low.paste(shadow, (0, 0), shadow_mask)
+    low.paste(color, (0, 0), mask)
+    return low.resize(((w + 1) * scale, (h + 1) * scale), Image.NEAREST)
+
+
+def draw_thumbnail(icon: Image.Image) -> Image.Image:
+    width, height = 720, 340
+    image = Image.new("RGBA", (width, height), (23, 32, 43, 255))
+    draw = ImageDraw.Draw(image)
+
+    draw.rectangle((0, 0, width - 1, height - 1), outline=(44, 58, 74, 255), width=4)
+    draw.rectangle((10, 10, width - 11, height - 11), outline=(31, 42, 56, 255), width=2)
+
+    big = icon.resize((256, 256), Image.NEAREST)
+    shadow = Image.new("RGBA", (width, height), CLEAR)
+    mask = big.split()[3].point(lambda v: 110 if v else 0)
+    shadow.paste((10, 14, 20, 255), (52, 52), mask)
+    image.alpha_composite(shadow)
+    image.alpha_composite(big, (44, 44))
+
+    white = (240, 244, 248, 255)
+    cyan = (126, 214, 236, 255)
+    muted = (150, 164, 180, 255)
+    dim = (104, 118, 134, 255)
+
+    image.alpha_composite(pixel_text("STORAGE", 18, 3, white), (336, 74))
+    image.alpha_composite(pixel_text("CENTER", 18, 3, white), (336, 124))
+    image.alpha_composite(pixel_text("ONE TERMINAL", 10, 2, cyan), (338, 196))
+    image.alpha_composite(pixel_text("ALL YOUR CHESTS", 10, 2, muted), (338, 218))
+    image.alpha_composite(pixel_text("MINECRAFT BEDROCK ADDON", 8, 2, dim), (338, 268))
+
+    return image
 
 
 def main() -> None:
@@ -137,6 +221,7 @@ def main() -> None:
     icon.resize((512, 512), Image.NEAREST).save(ART / "pack_icon_512.png")
     icon.resize((128, 128), Image.NEAREST).save(BP / "pack_icon.png")
     icon.resize((128, 128), Image.NEAREST).save(RP / "pack_icon.png")
+    draw_thumbnail(icon).convert("RGB").save(ART / "mcpedl_thumbnail_720x340.png")
     print("storage-center art generated")
 
 
