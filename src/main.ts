@@ -537,27 +537,26 @@ function openWithdrawMenu(
         `${lang === "en" ? "What would you like to do?" : "取り出し方法を選んでください。"}`
     );
   const icon = iconPathFor(typeId);
-  const takeLabel =
+  const backLabel = lang === "en" ? "Back" : "戻る";
+  if (icon) form.button(backLabel, icon);
+  else form.button(backLabel);
+  form.button(
     lang === "en"
       ? `Take 1 stack (${formatNumber(stackTake)})`
-      : `取り出し（1スタック = ${formatNumber(stackTake)}個）`;
-  const detailLabel = lang === "en" ? "Quantity details" : "数量詳細";
-  if (icon) {
-    form.button(takeLabel, icon);
-    form.button(detailLabel, icon);
-  } else {
-    form.button(takeLabel);
-    form.button(detailLabel);
-  }
+      : `取り出し（1スタック = ${formatNumber(stackTake)}個）`
+  );
+  form.button(lang === "en" ? "Quantity details" : "数量詳細");
   form
     .show(player)
     .then((response) => {
       if (response.canceled || response.selection === undefined) return;
       if (response.selection === 0) {
+        system.run(() => openItemList(player, dimensionId, terminalLoc, listState));
+      } else if (response.selection === 1) {
         system.run(() =>
           withdrawItem(player, dimensionId, terminalLoc, typeId, stackTake, listState)
         );
-      } else {
+      } else if (response.selection === 2) {
         system.run(() =>
           openQuantityMenu(player, dimensionId, terminalLoc, typeId, listState)
         );
@@ -584,12 +583,17 @@ function openQuantityMenu(
   const name = displayName(typeId, lang);
   const stackTake = Math.min(Math.max(1, maxAmountOf(typeId)), count);
 
-  new ActionFormData()
+  const form = new ActionFormData()
     .title(lang === "en" ? `${name} — Quantity` : `${name} — 数量詳細`)
     .body(
       `${lang === "en" ? "Stored" : "在庫"}: ${formatNumber(count)}\n` +
         `${lang === "en" ? `1 stack: ${formatNumber(stackTake)}` : `1スタック: ${formatNumber(stackTake)}個`}`
-    )
+    );
+  const icon = iconPathFor(typeId);
+  const backLabel = lang === "en" ? "Back" : "戻る";
+  if (icon) form.button(backLabel, icon);
+  else form.button(backLabel);
+  form
     .button(lang === "en" ? "Take 1" : "1個")
     .button(
       lang === "en"
@@ -598,7 +602,6 @@ function openQuantityMenu(
     )
     .button(lang === "en" ? `Take all (${formatNumber(count)})` : `全部（${formatNumber(count)}個）`)
     .button(lang === "en" ? "Custom amount" : "任意の数")
-    .button(lang === "en" ? "Back" : "戻る")
     .show(player)
     .then((response) => {
       if (response.canceled || response.selection === undefined) {
@@ -606,23 +609,23 @@ function openQuantityMenu(
         return;
       }
       if (response.selection === 0) {
+        system.run(() => openWithdrawMenu(player, dimensionId, terminalLoc, typeId, listState));
+      } else if (response.selection === 1) {
         system.run(() =>
           withdrawItem(player, dimensionId, terminalLoc, typeId, 1, listState)
         );
-      } else if (response.selection === 1) {
+      } else if (response.selection === 2) {
         system.run(() =>
           withdrawItem(player, dimensionId, terminalLoc, typeId, stackTake, listState)
         );
-      } else if (response.selection === 2) {
+      } else if (response.selection === 3) {
         system.run(() =>
           withdrawItem(player, dimensionId, terminalLoc, typeId, count, listState)
         );
-      } else if (response.selection === 3) {
+      } else if (response.selection === 4) {
         system.run(() =>
           openCustomAmountForm(player, dimensionId, terminalLoc, typeId, listState, count)
         );
-      } else {
-        system.run(() => openWithdrawMenu(player, dimensionId, terminalLoc, typeId, listState));
       }
     })
     .catch(() => {});
