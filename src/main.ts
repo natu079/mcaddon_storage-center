@@ -358,11 +358,11 @@ function openItemList(
 
   const lines: string[] = [
     lang === "en"
-      ? `Used slots: ${formatNumber(snapshot.usedSlots)}`
-      : `使用中のスロット: ${formatNumber(snapshot.usedSlots)}`,
+      ? `Used slots: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(snapshot.totalSlots)}`
+      : `使用中スロット: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(snapshot.totalSlots)}`,
     lang === "en"
-      ? `Empty slots: ${formatNumber(emptySlots)}`
-      : `空きスロット: ${formatNumber(emptySlots)}`,
+      ? `Empty slots: ${formatNumber(emptySlots)} / ${formatNumber(snapshot.totalSlots)}`
+      : `空きスロット: ${formatNumber(emptySlots)} / ${formatNumber(snapshot.totalSlots)}`,
     lang === "en" ? `Page: ${safePage + 1} / ${pageCount}` : `ページ: ${safePage + 1} / ${pageCount}`,
   ];
   if (query) {
@@ -775,6 +775,14 @@ function performWithdraw(
   return { ok: true, delivered, dropped };
 }
 
+function playWithdrawSound(player: Player): void {
+  try {
+    player.playSound("note.pling", { volume: 0.8, pitch: 1.2 });
+  } catch {
+    // ignore if the player cannot hear sounds
+  }
+}
+
 function withdrawItem(
   player: Player,
   dimensionId: string,
@@ -786,6 +794,7 @@ function withdrawItem(
   const lang = langOf(player);
   const outcome = performWithdraw(player, dimensionId, terminalLoc, typeId, requested);
   if (!outcome.ok) return;
+  if (outcome.delivered > 0) playWithdrawSound(player);
   const notice = withdrawNoticeText(lang, displayName(typeId, lang), outcome.delivered, outcome.dropped);
   system.run(() => openItemList(player, dimensionId, terminalLoc, listState, notice));
 }
