@@ -358,12 +358,10 @@ function openItemList(
   const emptySlots = Math.max(0, snapshot.totalSlots - snapshot.usedSlots);
 
   const lines: string[] = [
-    lang === "en"
-      ? `Used slots: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(totalItems)}`
-      : `使用中スロット: ${formatNumber(snapshot.usedSlots)} / ${formatNumber(totalItems)}`,
-    lang === "en"
-      ? `Empty slots: ${formatNumber(emptySlots)} / ${formatNumber(snapshot.totalSlots)}`
-      : `空きスロット: ${formatNumber(emptySlots)} / ${formatNumber(snapshot.totalSlots)}`,
+    lang === "en" ? "Used slots" : "使用中スロット",
+    `${formatNumber(snapshot.usedSlots)} / ${formatNumber(totalItems)}`,
+    lang === "en" ? "Empty slots" : "空きスロット",
+    `${formatNumber(emptySlots)} / ${formatNumber(snapshot.totalSlots)}`,
     lang === "en" ? `Page: ${safePage + 1} / ${pageCount}` : `ページ: ${safePage + 1} / ${pageCount}`,
   ];
   if (query) {
