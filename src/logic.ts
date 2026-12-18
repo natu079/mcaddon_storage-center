@@ -1,94 +1,21 @@
-export const STORAGE_RACK = "storage_center:storage_rack";
 export const STORAGE_TERMINAL = "storage_center:storage_terminal";
 export const STORAGE_DEDICATED = "storage_center:dedicated_storage";
+export const STORAGE_CONNECTOR = "storage_center:network_connector";
 
 export const NETWORK_BLOCKS: ReadonlySet<string> = new Set([
-  STORAGE_RACK,
   STORAGE_TERMINAL,
   STORAGE_DEDICATED,
+  STORAGE_CONNECTOR,
 ]);
 
-export const RACK_CAPACITY = 10000;
 export const MAX_NETWORK_BLOCKS = 512;
 export const PAGE_SIZE = 6;
 
 export type Lang = "ja" | "en";
-export type ItemCounts = Record<string, number>;
 
 export function clampNonNegativeInt(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.floor(value));
-}
-
-/** Restore rack contents from a dynamic property JSON string. */
-export function parseRackJson(raw: string | undefined): ItemCounts {
-  if (!raw) return {};
-  try {
-    return sanitizeCounts(JSON.parse(raw));
-  } catch {
-    return {};
-  }
-}
-
-export function sanitizeCounts(value: unknown): ItemCounts {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const result: ItemCounts = {};
-  for (const [typeId, amount] of Object.entries(value as Record<string, unknown>)) {
-    if (!typeId || typeof amount !== "number" || !Number.isFinite(amount)) continue;
-    const count = clampNonNegativeInt(amount);
-    if (count > 0) result[typeId] = count;
-  }
-  return result;
-}
-
-export function rackTotal(counts: ItemCounts): number {
-  let total = 0;
-  for (const amount of Object.values(counts)) total += clampNonNegativeInt(amount);
-  return total;
-}
-
-export function addToRackCounts(
-  counts: ItemCounts,
-  typeId: string,
-  amount: number,
-  capacity: number
-): { counts: ItemCounts; accepted: number } {
-  const free = Math.max(0, clampNonNegativeInt(capacity) - rackTotal(counts));
-  const accepted = Math.min(clampNonNegativeInt(amount), free);
-  if (accepted <= 0) return { counts, accepted: 0 };
-  return {
-    counts: { ...counts, [typeId]: (counts[typeId] ?? 0) + accepted },
-    accepted,
-  };
-}
-
-export function removeFromRackCounts(
-  counts: ItemCounts,
-  typeId: string,
-  amount: number
-): { counts: ItemCounts; removed: number } {
-  const stored = clampNonNegativeInt(counts[typeId] ?? 0);
-  const removed = Math.min(stored, clampNonNegativeInt(amount));
-  if (removed <= 0) return { counts, removed: 0 };
-  const next: ItemCounts = { ...counts };
-  const left = stored - removed;
-  if (left > 0) next[typeId] = left;
-  else delete next[typeId];
-  return { counts: next, removed };
-}
-
-/** Split a count into chunks that fit into ItemStack.maxAmount. */
-export function splitAmount(amount: number, maxAmount: number): number[] {
-  const total = clampNonNegativeInt(amount);
-  const size = Math.max(1, clampNonNegativeInt(maxAmount));
-  const result: number[] = [];
-  let left = total;
-  while (left > 0) {
-    const chunk = Math.min(left, size);
-    result.push(chunk);
-    left -= chunk;
-  }
-  return result;
 }
 
 export function formatNumber(value: number): string {

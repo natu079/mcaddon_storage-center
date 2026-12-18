@@ -5,69 +5,40 @@ import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { ITEM_ICON_TABLE, iconPathFor } from "../src/item_icons";
 import {
   NETWORK_BLOCKS,
-  RACK_CAPACITY,
+  PAGE_SIZE,
+  STORAGE_CONNECTOR,
   STORAGE_DEDICATED,
-  STORAGE_RACK,
   STORAGE_TERMINAL,
-  addToRackCounts,
   formatNumber,
   isSupportedContainer,
   matchesSearch,
   normalizeSearchText,
-  parseRackJson,
   prettyTypeId,
-  rackTotal,
-  removeFromRackCounts,
-  sanitizeCounts,
   searchScore,
-  splitAmount,
 } from "../src/logic";
 
 test("ネットワーク対象ブロックの定義", () => {
   assert.equal(NETWORK_BLOCKS.size, 3);
-  assert.ok(NETWORK_BLOCKS.has(STORAGE_RACK));
   assert.ok(NETWORK_BLOCKS.has(STORAGE_TERMINAL));
   assert.ok(NETWORK_BLOCKS.has(STORAGE_DEDICATED));
-  assert.equal(RACK_CAPACITY, 10000);
+  assert.ok(NETWORK_BLOCKS.has(STORAGE_CONNECTOR));
+  assert.equal(PAGE_SIZE, 6);
   assert.equal(existsSync("packs/BP/blocks/storage_core.json"), false);
   assert.equal(existsSync("packs/BP/blocks/storage_cable.json"), false);
+  assert.equal(existsSync("packs/BP/blocks/storage_rack.json"), false);
   assert.equal(existsSync("packs/BP/recipes/storage_core.json"), false);
   assert.equal(existsSync("packs/BP/recipes/storage_cable.json"), false);
+  assert.equal(existsSync("packs/BP/recipes/storage_rack.json"), false);
+  assert.equal(existsSync("packs/BP/blocks/network_connector.json"), true);
 });
 
-test("ラック内容JSONの読み込みと不正値の除外", () => {
-  assert.deepEqual(parseRackJson(undefined), {});
-  assert.deepEqual(parseRackJson("not json"), {});
-  assert.deepEqual(parseRackJson('{"minecraft:stone":12,"minecraft:dirt":0,"x":-5}'), {
-    "minecraft:stone": 12,
-  });
-  assert.deepEqual(sanitizeCounts({ "minecraft:cobblestone": 3, bad: "4", zero: 0 }), {
-    "minecraft:cobblestone": 3,
-  });
-});
-
-test("ラック容量の計算と加算・減算", () => {
-  const start = { "minecraft:stone": RACK_CAPACITY - 5 };
-  assert.equal(rackTotal(start), 9995);
-  const added = addToRackCounts(start, "minecraft:dirt", 20, RACK_CAPACITY);
-  assert.equal(added.accepted, 5);
-  assert.equal(added.counts["minecraft:dirt"], 5);
-  assert.equal(rackTotal(added.counts), RACK_CAPACITY);
-
-  const removed = removeFromRackCounts(added.counts, "minecraft:dirt", 2);
-  assert.equal(removed.removed, 2);
-  assert.equal(removed.counts["minecraft:dirt"], 3);
-
-  const all = removeFromRackCounts({ "minecraft:dirt": 2 }, "minecraft:dirt", 99);
-  assert.equal(all.removed, 2);
-  assert.equal(all.counts["minecraft:dirt"], undefined);
-});
-
-test("スタック分割", () => {
-  assert.deepEqual(splitAmount(0, 64), []);
-  assert.deepEqual(splitAmount(64, 64), [64]);
-  assert.deepEqual(splitAmount(130, 64), [64, 64, 2]);
-  assert.deepEqual(splitAmount(3, 1), [1, 1, 1]);
+test("ネットワークコネクタブロックの定義", () => {
+  const data = JSON.parse(readFileSync("packs/BP/blocks/network_connector.json", "utf8"));
+  const block = data["minecraft:block"];
+  assert.equal(block.description.identifier, STORAGE_CONNECTOR);
+  assert.ok(block.components["minecraft:geometry"]);
+  assert.ok(block.components["minecraft:material_instances"]);
+  assert.ok(block.components["storage_center:interactive"]);
 });
 
 test("数値のカンマ区切り", () => {
@@ -86,6 +57,7 @@ test("対応コンテナの判定", () => {
   assert.ok(!isSupportedContainer("minecraft:ender_chest"));
   assert.ok(!isSupportedContainer("minecraft:furnace"));
   assert.ok(!isSupportedContainer("storage_center:storage_rack"));
+  assert.ok(!isSupportedContainer("storage_center:network_connector"));
 });
 
 test("検索と表示名", () => {
@@ -115,7 +87,7 @@ test("アイテムアイコンのパス", () => {
     iconPathFor("minecraft:cow_spawn_egg"),
     "textures/items/spawn_eggs/spawn_egg_cow"
   );
-  assert.equal(iconPathFor("storage_center:storage_rack"), undefined);
+  assert.equal(iconPathFor("storage_center:network_connector"), undefined);
   assert.equal(iconPathFor("minecraft:unknown_item"), undefined);
 
   const entries = Object.entries(ITEM_ICON_TABLE);
@@ -145,7 +117,7 @@ test("検索スコアの順位付け", () => {
 
 test("レシピの素材が Bedrock に存在する", () => {
   const itemIds = new Set<string>(Object.values(MinecraftItemTypes));
-  for (const name of ["dedicated_storage", "storage_terminal", "storage_rack"]) {
+  for (const name of ["dedicated_storage", "storage_terminal", "network_connector"]) {
     const recipe = JSON.parse(
       readFileSync(`packs/BP/recipes/${name}.json`, "utf8")
     );

@@ -2,7 +2,7 @@
   "format_version": "1.21.60",
   "minecraft:block": {
     "description": {
-      "identifier": "storage_center:storage_rack",
+      "identifier": "storage_center:network_connector",
       "menu_category": {
         "category": "items"
       }
@@ -11,17 +11,17 @@
       "minecraft:geometry": "minecraft:geometry.full_block",
       "minecraft:material_instances": {
         "*": {
-          "texture": "storage_center_rack",
+          "texture": "storage_center_network_connector",
           "render_method": "opaque"
         }
       },
       "minecraft:destructible_by_mining": {
-        "seconds_to_destroy": 1.5
+        "seconds_to_destroy": 1.0
       },
       "minecraft:destructible_by_explosion": {
-        "explosion_resistance": 15
+        "explosion_resistance": 12
       },
-      "minecraft:map_color": "#25323e",
+      "minecraft:map_color": "#2b5f7a",
       "storage_center:interactive": {}
     }
   }

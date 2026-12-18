@@ -43,25 +43,28 @@ def frame_16() -> Image.Image:
     return img
 
 
-def make_rack() -> Image.Image:
+def make_connector() -> Image.Image:
     img = frame_16()
-    bays = [(1, 4), (6, 9), (11, 14)]
-    leds = [GREEN, CYAN, YELLOW]
-    for idx, (y0, y1) in enumerate(bays):
-        rect(img, 2, y0, 13, y1, SLATE)
-        rect(img, 2, y0, 13, y0, LIGHT)
-        rect(img, 2, y1, 13, y1, OUTLINE)
-        # LED pair
-        led = leds[idx]
-        rect(img, 3, y0 + 1, 4, y0 + 2, led)
-        img.putpixel((3, y0 + 2), WHITE if idx == 0 else led)
-        # drive slots
-        for x in (6, 8, 10, 12):
-            rect(img, x, y0 + 1, x, y0 + 2, DARK)
-            if idx != 1 or x != 10:
-                img.putpixel((x, y0 + 1), LIGHT)
-        # handle
-        rect(img, 5, y0 + 1, 5, y0 + 2, PALE)
+    rect(img, 2, 2, 13, 13, SLATE)
+    rect(img, 3, 3, 12, 12, DARK)
+    # cross arms to adjacent blocks
+    rect(img, 1, 6, 14, 9, SLATE)
+    rect(img, 1, 6, 14, 6, LIGHT)
+    rect(img, 1, 9, 14, 9, OUTLINE)
+    rect(img, 6, 1, 9, 14, SLATE)
+    rect(img, 6, 1, 6, 14, LIGHT)
+    rect(img, 9, 1, 9, 14, OUTLINE)
+    # center hub
+    rect(img, 4, 4, 11, 11, TEAL)
+    rect(img, 5, 5, 10, 10, BLUE)
+    rect(img, 6, 6, 9, 9, DARK)
+    rect(img, 7, 7, 8, 8, CYAN)
+    img.putpixel((7, 7), WHITE)
+    # port indicators on each side
+    for x, y, c in ((2, 7, GREEN), (13, 7, GREEN), (7, 2, CYAN), (7, 13, CYAN)):
+        img.putpixel((x, y), c)
+    for x, y in ((2, 8), (13, 8), (8, 2), (8, 13)):
+        img.putpixel((x, y), LIGHT)
     return img
 
 
@@ -145,9 +148,9 @@ def main() -> None:
     BLOCKS.mkdir(parents=True, exist_ok=True)
 
     textures = {
-        "storage_center_rack": make_rack(),
         "storage_center_terminal": make_terminal(),
         "storage_center_dedicated_storage": make_dedicated_storage(),
+        "storage_center_network_connector": make_connector(),
     }
     for name, img in textures.items():
         img.resize((16, 16), Image.NEAREST).save(BLOCKS / f"{name}.png")

@@ -16,20 +16,13 @@ import {
   MAX_NETWORK_BLOCKS,
   NETWORK_BLOCKS,
   PAGE_SIZE,
-  RACK_CAPACITY,
+  STORAGE_CONNECTOR,
   STORAGE_DEDICATED,
-  STORAGE_RACK,
   STORAGE_TERMINAL,
-  ItemCounts,
-  addToRackCounts,
   formatNumber,
   isSupportedContainer,
-  parseRackJson,
   prettyTypeId,
-  rackTotal,
-  removeFromRackCounts,
   searchScore,
-  splitAmount,
   sumCounts,
 } from "./logic";
 
@@ -44,13 +37,6 @@ const DIRECTIONS: Vector3[] = [
 
 
 
-interface RackLink {
-  key: string;
-  loc: Vector3;
-  items: ItemCounts;
-  total: number;
-}
-
 interface ContainerLink {
   loc: Vector3;
   container: Container;
@@ -60,10 +46,7 @@ interface NetworkSnapshot {
   dimensionId: string;
   terminalLoc: Vector3;
   truncated: boolean;
-  racks: RackLink[];
   containers: ContainerLink[];
-  capacity: number;
-  used: number;
   itemTotals: Map<string, number>;
 }
 
@@ -105,46 +88,6 @@ function floorLoc(loc: Vector3): Vector3 {
 
 function locKey(loc: Vector3): string {
   return `${Math.floor(loc.x)},${Math.floor(loc.y)},${Math.floor(loc.z)}`;
-}
-
-function shortDimension(dimId: string): string {
-  if (dimId === "minecraft:overworld") return "ow";
-  if (dimId === "minecraft:nether") return "ne";
-  if (dimId === "minecraft:the_end") return "end";
-  return dimId.replace(/[^a-zA-Z0-9_]/g, "_");
-}
-
-function rackPropertyKey(dimId: string, loc: Vector3): string {
-  const x = Math.floor(loc.x);
-  const y = Math.floor(loc.y);
-  const z = Math.floor(loc.z);
-  return `storage_center:rack:${shortDimension(dimId)}:${x}:${y}:${z}`;
-}
-
-function loadRack(dimId: string, loc: Vector3): ItemCounts {
-  try {
-    const raw = world.getDynamicProperty(rackPropertyKey(dimId, loc));
-    return parseRackJson(typeof raw === "string" ? raw : undefined);
-  } catch {
-    return {};
-  }
-}
-
-function saveRack(key: string, items: ItemCounts): void {
-  try {
-    if (rackTotal(items) <= 0) world.setDynamicProperty(key, undefined);
-    else world.setDynamicProperty(key, JSON.stringify(items));
-  } catch (error) {
-    console.warn(`[StorageCenter] rack save failed: ${error}`);
-  }
-}
-
-function deleteRack(key: string): void {
-  try {
-    world.setDynamicProperty(key, undefined);
-  } catch {
-    // ignore
-  }
 }
 
 function getPlayerContainer(player: Player): Container | undefined {
@@ -239,7 +182,6 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
 
   const queue: Vector3[] = [start];
   const visited = new Set<string>();
-  const rackLocs: Vector3[] = [];
   const containerLocs: Vector3[] = [];
   const containerSeen = new Set<string>();
   let truncated = false;
@@ -261,7 +203,7 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
       continue;
     }
     if (!block || !NETWORK_BLOCKS.has(block.typeId)) continue;
-    if (block.typeId === STORAGE_RACK) rackLocs.push(loc);
+    const isConnector = block.typeId === STORAGE_CONNECTOR;
 
     for (const dir of DIRECTIONS) {
       const nloc: Vector3 = { x: loc.x + dir.x, y: loc.y + dir.y, z: loc.z + dir.z };
@@ -276,24 +218,12 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
       const ntype = neighbor.typeId;
       if (NETWORK_BLOCKS.has(ntype)) {
         if (!visited.has(nkey)) queue.push(nloc);
-      } else if (isSupportedContainer(ntype) && !containerSeen.has(nkey)) {
+      } else if (isConnector && isSupportedContainer(ntype) && !containerSeen.has(nkey)) {
         containerSeen.add(nkey);
         containerLocs.push(nloc);
       }
     }
   }
-
-  const racks: RackLink[] = rackLocs.map((loc) => {
-    const items = loadRack(dimensionId, loc);
-    return {
-      key: rackPropertyKey(dimensionId, loc),
-      loc,
-      items,
-      total: rackTotal(items),
-    };
-  });
-  const used = racks.reduce((sum, rack) => sum + rack.total, 0);
-  const capacity = racks.length * RACK_CAPACITY;
 
   // Combine the two halves of a double chest into one container.
   const containerSet = new Set(containerLocs.map(locKey));
@@ -328,11 +258,6 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
   }
 
   const itemTotals = new Map<string, number>();
-  for (const rack of racks) {
-    for (const [typeId, amount] of Object.entries(rack.items)) {
-      itemTotals.set(typeId, (itemTotals.get(typeId) ?? 0) + amount);
-    }
-  }
   for (const link of containers) {
     try {
       const size = link.container.size;
@@ -350,10 +275,7 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
     dimensionId,
     terminalLoc: start,
     truncated,
-    racks,
     containers,
-    capacity,
-    used,
     itemTotals,
   };
 }
@@ -393,9 +315,12 @@ function openDepositMenu(
   const totalItems = sumCounts(snapshot.itemTotals.values());
   const kindCount = snapshot.itemTotals.size;
   const body =
-    `${lang === "en" ? "Rack capacity" : "ラック容量"}: ${formatNumber(snapshot.used)} / ${formatNumber(snapshot.capacity)} (${snapshot.racks.length})\n` +
     `${lang === "en" ? "Containers" : "接続コンテナ"}: ${snapshot.containers.length}\n` +
-    `${lang === "en" ? "Items" : "アイテム"}: ${kindCount} / ${formatNumber(totalItems)}` +
+    `${lang === "en" ? "Items" : "アイテム"}: ${
+      lang === "en"
+        ? `${formatNumber(totalItems)} (${kindCount} types)`
+        : `${formatNumber(totalItems)}個（${kindCount}種）`
+    }` +
     (notice ? `\n\n${notice}` : "");
 
   const form = new ActionFormData()
@@ -450,7 +375,6 @@ function depositHeld(player: Player, dimensionId: string, anchorLoc: Vector3): v
   }
 
   let moved = 0;
-  const dirtyRacks = new Map<string, RackLink>();
 
   for (let slot = 0; slot < inventory.size; slot++) {
     let stack: ItemStack | undefined;
@@ -464,22 +388,7 @@ function depositHeld(player: Player, dimensionId: string, anchorLoc: Vector3): v
     const original = stack.amount;
     let remaining = original;
 
-    if (stack.isStackable) {
-      for (const rack of snapshot.racks) {
-        if (remaining <= 0) break;
-        const free = Math.max(0, RACK_CAPACITY - rack.total);
-        if (free <= 0) continue;
-        const take = Math.min(remaining, free);
-        const result = addToRackCounts(rack.items, stack.typeId, take, RACK_CAPACITY);
-        if (result.accepted <= 0) continue;
-        rack.items = result.counts;
-        rack.total += result.accepted;
-        remaining -= result.accepted;
-        dirtyRacks.set(rack.key, rack);
-      }
-    }
-
-    if (remaining > 0 && snapshot.containers.length > 0) {
+    if (snapshot.containers.length > 0) {
       const moving = stack.clone();
       moving.amount = remaining;
       let leftover: ItemStack | undefined = moving;
@@ -507,8 +416,6 @@ function depositHeld(player: Player, dimensionId: string, anchorLoc: Vector3): v
     }
     moved += original - remaining;
   }
-
-  for (const rack of dirtyRacks.values()) saveRack(rack.key, rack.items);
 
   const notice =
     moved > 0
@@ -907,7 +814,6 @@ function performWithdraw(
   const inventory = getPlayerContainer(player);
   let delivered = 0;
   let dropped = 0;
-  const maxStack = maxAmountOf(typeId);
 
   const giveStack = (stack: ItemStack): void => {
     if (stack.amount <= 0) return;
@@ -935,27 +841,8 @@ function performWithdraw(
   };
 
   let remaining = want;
-  const dirtyRacks = new Map<string, RackLink>();
 
-  // Racks first.
-  for (const rack of snapshot.racks) {
-    if (remaining <= 0) break;
-    const stored = rack.items[typeId] ?? 0;
-    if (stored <= 0) continue;
-    const result = removeFromRackCounts(rack.items, typeId, Math.min(remaining, stored));
-    if (result.removed <= 0) continue;
-    rack.items = result.counts;
-    rack.total = Math.max(0, rack.total - result.removed);
-    dirtyRacks.set(rack.key, rack);
-    remaining -= result.removed;
-    delivered += result.removed;
-    for (const amount of splitAmount(result.removed, maxStack)) {
-      giveStack(new ItemStack(typeId, amount));
-    }
-  }
-  for (const rack of dirtyRacks.values()) saveRack(rack.key, rack.items);
-
-  // Then connected vanilla containers.
+  // Connected vanilla containers (attached through network connectors).
   for (const link of snapshot.containers) {
     if (remaining <= 0) break;
     let size = 0;
@@ -1016,18 +903,6 @@ function withdrawItem(
   system.run(() => openItemList(player, dimensionId, terminalLoc, listState, notice));
 }
 
-function showRackInfo(player: Player, block: Block): void {
-  const lang = langOf(player);
-  const dimensionId = block.dimension.id;
-  const loc = floorLoc(block.location);
-  const counts = loadRack(dimensionId, loc);
-  const total = rackTotal(counts);
-  actionBar(
-    player,
-    `${prefix(lang)} ${lang === "en" ? "Storage Rack" : "ストレージラック"}: ${formatNumber(total)} / ${formatNumber(RACK_CAPACITY)}`
-  );
-}
-
 world.afterEvents.worldLoad.subscribe(() => {
   console.log("[storage-center] loaded");
 });
@@ -1051,14 +926,18 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
         } else {
           system.run(() => openDepositMenu(player, dimensionId, loc));
         }
-      } else if (typeId === STORAGE_RACK) {
-        showRackInfo(player, block);
-      }
-    },
-    onBreak: (event) => {
-      const block = event.block;
-      if (block && block.typeId === STORAGE_RACK) {
-        deleteRack(rackPropertyKey(block.dimension.id, floorLoc(block.location)));
+      } else if (typeId === STORAGE_CONNECTOR) {
+        const lang = langOf(player);
+        const snapshot = scanNetwork(block.dimension.id, floorLoc(block.location));
+        if (!snapshot) return;
+        actionBar(
+          player,
+          `${prefix(lang)} ${
+            lang === "en"
+              ? `Connected containers: ${snapshot.containers.length}`
+              : `接続コンテナ: ${snapshot.containers.length}台`
+          }`
+        );
       }
     },
   });

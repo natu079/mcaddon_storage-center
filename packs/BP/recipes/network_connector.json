@@ -2,35 +2,32 @@
   "format_version": "1.20.10",
   "minecraft:recipe_shaped": {
     "description": {
-      "identifier": "storage_center:storage_rack"
+      "identifier": "storage_center:network_connector"
     },
     "tags": [
       "crafting_table"
     ],
     "unlock": [
       {
-        "item": "minecraft:chest"
+        "item": "minecraft:redstone"
       }
     ],
     "pattern": [
-      "III",
-      "ICI",
+      "IRI",
+      "R R",
       "IRI"
     ],
     "key": {
       "I": {
         "item": "minecraft:iron_ingot"
       },
-      "C": {
-        "item": "minecraft:chest"
-      },
       "R": {
         "item": "minecraft:redstone"
       }
     },
     "result": {
-      "item": "storage_center:storage_rack",
-      "count": 1
+      "item": "storage_center:network_connector",
+      "count": 2
     }
   }
 }
