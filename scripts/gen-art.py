@@ -100,75 +100,7 @@ def make_terminal() -> Image.Image:
 
 
 def make_icon() -> Image.Image:
-    """32x32 Storage Terminal icon with a storage-slot screen."""
-    img = canvas(32, 32, CLEAR)
-
-    # rounded dark badge
-    rect(img, 1, 0, 30, 31, OUTLINE)
-    rect(img, 0, 1, 31, 30, OUTLINE)
-    rect(img, 2, 1, 29, 30, (24, 38, 50, 255))
-    rect(img, 1, 2, 30, 29, (24, 38, 50, 255))
-    rect(img, 3, 2, 28, 29, (19, 31, 41, 255))
-    rect(img, 2, 3, 29, 28, (19, 31, 41, 255))
-    # subtle corner accents
-    for x, y in ((2, 2), (29, 2), (2, 29), (29, 29)):
-        img.putpixel((x, y), TEAL)
-    rect(img, 4, 4, 8, 4, BLUE)
-    rect(img, 4, 4, 4, 8, BLUE)
-    rect(img, 27, 27, 23, 27, BLUE)
-    rect(img, 27, 27, 27, 23, BLUE)
-
-    # terminal housing
-    rect(img, 4, 5, 27, 22, OUTLINE)
-    rect(img, 5, 6, 26, 21, SLATE)
-    rect(img, 5, 6, 26, 6, LIGHT)
-    rect(img, 4, 21, 27, 22, OUTLINE)
-
-    # screen
-    rect(img, 6, 7, 25, 18, OUTLINE)
-    rect(img, 7, 8, 24, 17, (18, 45, 58, 255))
-    rect(img, 8, 9, 23, 9, (27, 74, 94, 255))
-
-    # 3 x 2 item slots
-    slot_cols = (8, 13, 18)
-    slot_rows = (10, 14)
-    item_colors = [
-        [(245, 204, 78, 255), (87, 224, 137, 255), (72, 215, 241, 255)],
-        [(232, 93, 93, 255), (240, 244, 248, 255), (224, 152, 78, 255)],
-    ]
-    for r, sy in enumerate(slot_rows):
-        for c, sx in enumerate(slot_cols):
-            rect(img, sx, sy, sx + 3, sy + 2, (10, 31, 41, 255))
-            rect(img, sx, sy, sx + 3, sy, (31, 81, 101, 255))
-            color = item_colors[r][c]
-            rect(img, sx + 1, sy + 1, sx + 2, sy + 1, color)
-            if c != 2:
-                img.putpixel((sx + 1, sy + 1), WHITE if (r + c) % 2 == 0 else color)
-
-    # bezel LEDs
-    for x, color in ((6, GREEN), (9, YELLOW), (12, CYAN)):
-        img.putpixel((x, 20), color)
-    rect(img, 18, 20, 24, 20, DARK)
-    img.putpixel((24, 20), GREEN)
-
-    # neck and base
-    rect(img, 13, 23, 18, 24, OUTLINE)
-    rect(img, 14, 23, 17, 24, SLATE)
-    rect(img, 8, 25, 23, 27, OUTLINE)
-    rect(img, 9, 25, 22, 26, SLATE)
-    rect(img, 9, 25, 22, 25, LIGHT)
-    rect(img, 10, 28, 21, 28, OUTLINE)
-    rect(img, 11, 28, 20, 28, DARK)
-
-    # status light at top-right of housing
-    rect(img, 23, 4, 25, 4, OUTLINE)
-    img.putpixel((24, 4), GREEN)
-
-    return img
-
-
-def make_icon_chest() -> Image.Image:
-    """32x32 variant: storage terminal connected with a chest in front."""
+    """32x32 Storage Center icon: storage terminal connected with a chest."""
     img = canvas(32, 32, CLEAR)
 
     # rounded dark badge
@@ -305,10 +237,6 @@ def main() -> None:
     icon.resize((128, 128), Image.NEAREST).save(RP / "pack_icon.png")
     draw_thumbnail(icon).convert("RGB").save(ART / "mcpedl_thumbnail_720x340.png")
 
-    chest_icon = make_icon_chest()
-    chest_icon.resize((1024, 1024), Image.NEAREST).save(ART / "pack_icon_1024_chest.png")
-    chest_icon.resize((512, 512), Image.NEAREST).save(ART / "pack_icon_512_chest.png")
-    draw_thumbnail(chest_icon).convert("RGB").save(ART / "mcpedl_thumbnail_720x340_chest.png")
     print("storage-center art generated")
 
 
