@@ -88,28 +88,6 @@ def make_terminal() -> Image.Image:
     return img
 
 
-def make_dedicated_storage() -> Image.Image:
-    img = frame_16()
-    rect(img, 2, 2, 13, 13, SLATE)
-    rect(img, 2, 2, 13, 2, LIGHT)
-    # input slot at the top
-    rect(img, 3, 3, 12, 4, OUTLINE)
-    rect(img, 4, 3, 11, 3, CYAN)
-    # downward arrow into the storage
-    rect(img, 7, 5, 8, 7, GREEN)
-    rect(img, 5, 8, 10, 8, GREEN)
-    rect(img, 6, 9, 9, 9, GREEN)
-    rect(img, 7, 10, 8, 10, GREEN)
-    img.putpixel((7, 5), WHITE)
-    # drawer / indicator bar
-    rect(img, 2, 11, 13, 12, DARK)
-    rect(img, 3, 11, 12, 11, SLATE)
-    rect(img, 5, 12, 10, 12, LIGHT)
-    rect(img, 3, 13, 4, 13, YELLOW)
-    rect(img, 11, 13, 12, 13, CYAN)
-    return img
-
-
 def make_icon() -> Image.Image:
     img = canvas(32, 32, (26, 39, 52, 255))
     # border
@@ -149,7 +127,6 @@ def main() -> None:
 
     textures = {
         "storage_center_terminal": make_terminal(),
-        "storage_center_dedicated_storage": make_dedicated_storage(),
         "storage_center_network_connector": make_connector(),
     }
     for name, img in textures.items():

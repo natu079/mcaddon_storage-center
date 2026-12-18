@@ -7,7 +7,6 @@ import {
   NETWORK_BLOCKS,
   PAGE_SIZE,
   STORAGE_CONNECTOR,
-  STORAGE_DEDICATED,
   STORAGE_TERMINAL,
   formatNumber,
   isSupportedContainer,
@@ -18,17 +17,18 @@ import {
 } from "../src/logic";
 
 test("ネットワーク対象ブロックの定義", () => {
-  assert.equal(NETWORK_BLOCKS.size, 3);
+  assert.equal(NETWORK_BLOCKS.size, 2);
   assert.ok(NETWORK_BLOCKS.has(STORAGE_TERMINAL));
-  assert.ok(NETWORK_BLOCKS.has(STORAGE_DEDICATED));
   assert.ok(NETWORK_BLOCKS.has(STORAGE_CONNECTOR));
   assert.equal(PAGE_SIZE, 6);
   assert.equal(existsSync("packs/BP/blocks/storage_core.json"), false);
   assert.equal(existsSync("packs/BP/blocks/storage_cable.json"), false);
   assert.equal(existsSync("packs/BP/blocks/storage_rack.json"), false);
+  assert.equal(existsSync("packs/BP/blocks/dedicated_storage.json"), false);
   assert.equal(existsSync("packs/BP/recipes/storage_core.json"), false);
   assert.equal(existsSync("packs/BP/recipes/storage_cable.json"), false);
   assert.equal(existsSync("packs/BP/recipes/storage_rack.json"), false);
+  assert.equal(existsSync("packs/BP/recipes/dedicated_storage.json"), false);
   assert.equal(existsSync("packs/BP/blocks/network_connector.json"), true);
 });
 
@@ -117,7 +117,7 @@ test("検索スコアの順位付け", () => {
 
 test("レシピの素材が Bedrock に存在する", () => {
   const itemIds = new Set<string>(Object.values(MinecraftItemTypes));
-  for (const name of ["dedicated_storage", "storage_terminal", "network_connector"]) {
+  for (const name of ["storage_terminal", "network_connector"]) {
     const recipe = JSON.parse(
       readFileSync(`packs/BP/recipes/${name}.json`, "utf8")
     );

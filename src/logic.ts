@@ -1,10 +1,8 @@
 export const STORAGE_TERMINAL = "storage_center:storage_terminal";
-export const STORAGE_DEDICATED = "storage_center:dedicated_storage";
 export const STORAGE_CONNECTOR = "storage_center:network_connector";
 
 export const NETWORK_BLOCKS: ReadonlySet<string> = new Set([
   STORAGE_TERMINAL,
-  STORAGE_DEDICATED,
   STORAGE_CONNECTOR,
 ]);
 
@@ -89,10 +87,4 @@ export function prettyTypeId(typeId: string): string {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
-}
-
-export function sumCounts(values: Iterable<number>): number {
-  let total = 0;
-  for (const value of values) total += clampNonNegativeInt(value);
-  return total;
 }

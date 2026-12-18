@@ -7,9 +7,6 @@
     "storage_center_terminal": {
       "textures": "textures/blocks/storage_center_terminal"
     },
-    "storage_center_dedicated_storage": {
-      "textures": "textures/blocks/storage_center_dedicated_storage"
-    },
     "storage_center_network_connector": {
       "textures": "textures/blocks/storage_center_network_connector"
     }

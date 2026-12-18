@@ -17,13 +17,11 @@ import {
   NETWORK_BLOCKS,
   PAGE_SIZE,
   STORAGE_CONNECTOR,
-  STORAGE_DEDICATED,
   STORAGE_TERMINAL,
   formatNumber,
   isSupportedContainer,
   prettyTypeId,
   searchScore,
-  sumCounts,
 } from "./logic";
 
 const DIRECTIONS: Vector3[] = [
@@ -308,134 +306,6 @@ function networkError(player: Player, lang: Lang, snapshot: NetworkSnapshot | nu
     return true;
   }
   return false;
-}
-
-function openDepositMenu(
-  player: Player,
-  dimensionId: string,
-  anchorLoc: Vector3,
-  notice = ""
-): void {
-  const lang = langOf(player);
-  const snapshot = scanNetwork(dimensionId, anchorLoc);
-  if (networkError(player, lang, snapshot) || !snapshot) return;
-
-  const totalItems = sumCounts(snapshot.itemTotals.values());
-  const kindCount = snapshot.itemTotals.size;
-  const emptySlots = Math.max(0, snapshot.totalSlots - snapshot.usedSlots);
-  const body =
-    `${lang === "en" ? "Used slots" : "使用中のスロット"}: ${formatNumber(snapshot.usedSlots)}\n` +
-    `${lang === "en" ? "Empty slots" : "空きスロット"}: ${formatNumber(emptySlots)}\n` +
-    `${lang === "en" ? "Containers" : "接続コンテナ"}: ${snapshot.containers.length}\n` +
-    `${lang === "en" ? "Items" : "アイテム"}: ${
-      lang === "en"
-        ? `${formatNumber(totalItems)} (${kindCount} types)`
-        : `${formatNumber(totalItems)}個（${kindCount}種）`
-    }` +
-    (notice ? `\n\n${notice}` : "");
-
-  const form = new ActionFormData()
-    .title(lang === "en" ? "Dedicated Storage" : "専用ストレージ")
-    .body(body)
-    .button(lang === "en" ? "Deposit held items" : "手持ちを預ける")
-    .button(lang === "en" ? "Close" : "閉じる");
-
-  form
-    .show(player)
-    .then((response) => {
-      if (response.canceled || response.selection === undefined || response.selection === 1) {
-        system.run(() => refreshAfterDepositClose(player, dimensionId, anchorLoc));
-        return;
-      }
-      if (response.selection === 0) {
-        system.run(() => depositHeld(player, dimensionId, anchorLoc));
-      }
-    })
-    .catch(() => {});
-}
-
-function refreshAfterDepositClose(
-  player: Player,
-  dimensionId: string,
-  anchorLoc: Vector3
-): void {
-  const lang = langOf(player);
-  const snapshot = scanNetwork(dimensionId, anchorLoc);
-  if (!snapshot) return;
-  const emptySlots = Math.max(0, snapshot.totalSlots - snapshot.usedSlots);
-  actionBar(
-    player,
-    `${prefix(lang)} ${
-      lang === "en"
-        ? `Updated: ${formatNumber(snapshot.usedSlots)} used / ${formatNumber(emptySlots)} empty slots`
-        : `更新しました: 使用中 ${formatNumber(snapshot.usedSlots)} / 空き ${formatNumber(emptySlots)}`
-    }`
-  );
-}
-
-function depositHeld(player: Player, dimensionId: string, anchorLoc: Vector3): void {
-  const lang = langOf(player);
-  const snapshot = scanNetwork(dimensionId, anchorLoc);
-  if (networkError(player, lang, snapshot) || !snapshot) return;
-
-  const inventory = getPlayerContainer(player);
-  if (!inventory) {
-    tell(player, lang, lang === "en" ? "Could not read your inventory." : "インベントリを読み取れません。");
-    return;
-  }
-
-  let moved = 0;
-
-  for (let slot = 0; slot < inventory.size; slot++) {
-    let stack: ItemStack | undefined;
-    try {
-      stack = inventory.getItem(slot);
-    } catch {
-      continue;
-    }
-    if (!stack) continue;
-
-    const original = stack.amount;
-    let remaining = original;
-
-    if (snapshot.containers.length > 0) {
-      const moving = stack.clone();
-      moving.amount = remaining;
-      let leftover: ItemStack | undefined = moving;
-      for (const link of snapshot.containers) {
-        if (!leftover) break;
-        try {
-          leftover = link.container.addItem(leftover);
-        } catch {
-          break;
-        }
-      }
-      remaining = leftover ? leftover.amount : 0;
-    }
-
-    try {
-      if (remaining <= 0) {
-        inventory.setItem(slot, undefined);
-      } else if (remaining !== original) {
-        const remainStack = stack.clone();
-        remainStack.amount = remaining;
-        inventory.setItem(slot, remainStack);
-      }
-    } catch {
-      // ignore slot update failure
-    }
-    moved += original - remaining;
-  }
-
-  const notice =
-    moved > 0
-      ? lang === "en"
-        ? `Deposited ${formatNumber(moved)} items.`
-        : `${formatNumber(moved)}個のアイテムを預けました。`
-      : lang === "en"
-        ? "No items could be deposited."
-        : "預けられるアイテムがありませんでした。";
-  system.run(() => openDepositMenu(player, dimensionId, anchorLoc, notice));
 }
 
 interface ListState {
@@ -931,18 +801,14 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
       if (!player) return;
       const block = event.block;
       const typeId = block.typeId;
-      if (typeId === STORAGE_TERMINAL || typeId === STORAGE_DEDICATED) {
+      if (typeId === STORAGE_TERMINAL) {
         const now = system.currentTick;
         const last = interactCooldown.get(player.id);
         if (last !== undefined && now - last < 5) return;
         interactCooldown.set(player.id, now);
         const dimensionId = block.dimension.id;
         const loc = floorLoc(block.location);
-        if (typeId === STORAGE_TERMINAL) {
-          system.run(() => openItemList(player, dimensionId, loc, { page: 0, query: "" }));
-        } else {
-          system.run(() => openDepositMenu(player, dimensionId, loc));
-        }
+        system.run(() => openItemList(player, dimensionId, loc, { page: 0, query: "" }));
       }
     },
   });
