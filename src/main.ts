@@ -203,7 +203,6 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
       continue;
     }
     if (!block || !NETWORK_BLOCKS.has(block.typeId)) continue;
-    const isConnector = block.typeId === STORAGE_CONNECTOR;
 
     for (const dir of DIRECTIONS) {
       const nloc: Vector3 = { x: loc.x + dir.x, y: loc.y + dir.y, z: loc.z + dir.z };
@@ -218,7 +217,7 @@ function scanNetwork(dimensionId: string, terminalLoc: Vector3): NetworkSnapshot
       const ntype = neighbor.typeId;
       if (NETWORK_BLOCKS.has(ntype)) {
         if (!visited.has(nkey)) queue.push(nloc);
-      } else if (isConnector && isSupportedContainer(ntype) && !containerSeen.has(nkey)) {
+      } else if (isSupportedContainer(ntype) && !containerSeen.has(nkey)) {
         containerSeen.add(nkey);
         containerLocs.push(nloc);
       }
@@ -381,11 +380,21 @@ function openItemList(
     );
   }
   if (entries.length === 0) {
-    lines.push(
-      lang === "en"
-        ? "No matching items. Try another name from Search."
-        : "一致するアイテムがありません。「検索」から別の名前を試してください。"
-    );
+    if (snapshot.containers.length === 0) {
+      lines.push(
+        lang === "en"
+          ? "No containers connected. Place a chest next to the Terminal or a Network Connector."
+          : "チェストが接続されていません。ターミナルかネットワークコネクタの隣にチェストを置いてください。"
+      );
+    } else if (query) {
+      lines.push(
+        lang === "en"
+          ? "No matching items. Try another name from Search."
+          : "一致するアイテムがありません。「検索」から別の名前を試してください。"
+      );
+    } else {
+      lines.push(lang === "en" ? "Storage is empty." : "ストレージにアイテムがありません。");
+    }
   }
   if (notice) {
     lines.push("", notice);
