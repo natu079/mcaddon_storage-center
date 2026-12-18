@@ -1,0 +1,36 @@
+Connect vanilla chests with Network Connectors and manage them from one Storage Terminal.
+
+Features:
+- Storage Terminal block: browse, search, and withdraw items with icons and names
+- Storage Network Connector block: connects adjacent chests, trapped chests, barrels, and shulker boxes to the storage network
+- Place a connector next to chests and place the terminal next to the network to get started
+- Items placed directly into connected chests become storage automatically — no separate deposit step needed
+- The terminal shows overall slot usage: used slots / total items and empty slots / total slots
+- Select an item to open Back (with the item icon), Take 1 stack, and Quantity details
+- Quantity details offers Take 1, Take 1 stack, Take all, and Custom amount
+- A chime sound plays when items are withdrawn successfully
+- Works even when the terminal is not connected to a connector (shows a guidance message)
+- Connector is a passive connection block and does nothing when clicked
+
+Recipes:
+- Storage Terminal (x1): 5 Glass + 1 Diamond + 2 Iron Ingots + 1 Redstone Dust
+  GGG
+  GDG
+  IRI
+- Storage Network Connector (x2): 4 Iron Ingots + 4 Redstone Dust
+  IRI
+  R R
+  IRI
+
+How it works:
+- Adjacent Storage Terminals and Network Connectors form one storage network
+- Only vanilla containers adjacent to a Network Connector join the network
+- Up to 512 network blocks per network
+- Container contents are read from and written to the real containers
+- Items that do not fit in your inventory are dropped at your feet
+- Automatically switches between Japanese and English based on the player's client language
+
+Notes:
+- Requires Minecraft Bedrock 1.26.70 or newer. No experimental toggles required.
+- No digital rack capacity, auto-compression, power, or crafting features.
+- Uses the actual slots of connected chests and containers.
