@@ -26,6 +26,15 @@ RED = (232, 93, 93, 255)
 WHITE = (233, 246, 252, 255)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 CLEAR = (0, 0, 0, 0)
+WOOD_OUTLINE = (38, 23, 14, 255)
+WOOD_DARK = (108, 64, 33, 255)
+WOOD_MID = (162, 102, 52, 255)
+WOOD_LIGHT = (204, 139, 72, 255)
+WOOD_HI = (236, 178, 102, 255)
+GOLD_DARK = (146, 98, 26, 255)
+GOLD = (224, 166, 46, 255)
+GOLD_HI = (250, 214, 90, 255)
+GOLD_PALE = (255, 242, 184, 255)
 
 
 def canvas(w: int, h: int, color=DARK) -> Image.Image:
@@ -158,6 +167,79 @@ def make_icon() -> Image.Image:
     return img
 
 
+def make_icon_chest() -> Image.Image:
+    """32x32 variant: storage terminal connected with a chest in front."""
+    img = canvas(32, 32, CLEAR)
+
+    # rounded dark badge
+    rect(img, 1, 0, 30, 31, OUTLINE)
+    rect(img, 0, 1, 31, 30, OUTLINE)
+    rect(img, 2, 1, 29, 30, (24, 38, 50, 255))
+    rect(img, 1, 2, 30, 29, (24, 38, 50, 255))
+    rect(img, 3, 2, 28, 29, (19, 31, 41, 255))
+    rect(img, 2, 3, 29, 28, (19, 31, 41, 255))
+    for x, y in ((2, 2), (29, 2), (2, 29), (29, 29)):
+        img.putpixel((x, y), TEAL)
+    rect(img, 4, 4, 8, 4, BLUE)
+    rect(img, 4, 4, 4, 8, BLUE)
+    rect(img, 27, 27, 23, 27, BLUE)
+    rect(img, 27, 27, 27, 23, BLUE)
+
+    # terminal (left, behind chest)
+    rect(img, 3, 3, 18, 16, OUTLINE)
+    rect(img, 4, 4, 17, 15, SLATE)
+    rect(img, 4, 4, 17, 4, LIGHT)
+    rect(img, 4, 15, 17, 15, DARK)
+    rect(img, 5, 5, 16, 12, OUTLINE)
+    rect(img, 6, 6, 15, 11, (18, 45, 58, 255))
+    for sy, sx, color in (
+        (7, 7, YELLOW),
+        (7, 11, GREEN),
+        (9, 7, RED),
+        (9, 11, CYAN),
+    ):
+        rect(img, sx, sy, sx + 2, sy + 1, (10, 31, 41, 255))
+        img.putpixel((sx + 1, sy), color)
+    for x, color in ((6, GREEN), (8, YELLOW), (10, CYAN)):
+        img.putpixel((x, 14), color)
+    rect(img, 13, 14, 15, 14, DARK)
+    rect(img, 9, 17, 12, 20, OUTLINE)
+    rect(img, 10, 17, 11, 20, SLATE)
+    rect(img, 6, 21, 14, 23, OUTLINE)
+    rect(img, 7, 21, 13, 22, SLATE)
+    rect(img, 7, 21, 13, 21, LIGHT)
+    rect(img, 8, 24, 12, 24, DARK)
+
+    # chest (right foreground)
+    rect(img, 13, 14, 29, 29, WOOD_OUTLINE)
+    rect(img, 14, 15, 28, 28, WOOD_MID)
+    # lid
+    rect(img, 14, 15, 28, 16, WOOD_LIGHT)
+    rect(img, 15, 15, 27, 15, WOOD_HI)
+    rect(img, 14, 17, 28, 20, WOOD_MID)
+    rect(img, 14, 20, 28, 20, WOOD_DARK)
+    rect(img, 14, 21, 28, 21, WOOD_OUTLINE)
+    # body
+    rect(img, 14, 22, 28, 28, WOOD_MID)
+    rect(img, 14, 22, 28, 22, WOOD_LIGHT)
+    rect(img, 14, 23, 15, 28, WOOD_LIGHT)
+    rect(img, 27, 23, 28, 28, WOOD_DARK)
+    rect(img, 14, 28, 28, 28, WOOD_DARK)
+    for x in (18, 24):
+        rect(img, x, 17, x, 20, WOOD_DARK)
+        rect(img, x, 22, x, 27, WOOD_DARK)
+    # gold latch
+    rect(img, 18, 17, 23, 23, GOLD_DARK)
+    rect(img, 19, 18, 22, 22, GOLD)
+    rect(img, 19, 18, 21, 18, GOLD_HI)
+    rect(img, 19, 19, 19, 21, GOLD_PALE)
+    img.putpixel((21, 21), (70, 44, 22, 255))
+    for x, y in ((14, 15), (28, 15), (14, 28), (28, 28)):
+        img.putpixel((x, y), GOLD)
+
+    return img
+
+
 def pixel_text(text: str, size: int, scale: int, color, shadow=(20, 26, 34, 255)):
     font = ImageFont.truetype(FONT, size)
     box = font.getbbox(text)
@@ -222,6 +304,11 @@ def main() -> None:
     icon.resize((128, 128), Image.NEAREST).save(BP / "pack_icon.png")
     icon.resize((128, 128), Image.NEAREST).save(RP / "pack_icon.png")
     draw_thumbnail(icon).convert("RGB").save(ART / "mcpedl_thumbnail_720x340.png")
+
+    chest_icon = make_icon_chest()
+    chest_icon.resize((1024, 1024), Image.NEAREST).save(ART / "pack_icon_1024_chest.png")
+    chest_icon.resize((512, 512), Image.NEAREST).save(ART / "pack_icon_512_chest.png")
+    draw_thumbnail(chest_icon).convert("RGB").save(ART / "mcpedl_thumbnail_720x340_chest.png")
     print("storage-center art generated")
 
 
