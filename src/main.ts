@@ -529,19 +529,27 @@ function openWithdrawMenu(
   const name = displayName(typeId, lang);
   const stackTake = Math.min(Math.max(1, maxAmountOf(typeId)), count);
 
-  new ActionFormData()
+  const form = new ActionFormData()
     .title(name)
     .body(
       `${lang === "en" ? "Stored" : "在庫"}: ${formatNumber(count)}\n` +
         `${lang === "en" ? `1 stack: ${formatNumber(stackTake)}` : `1スタック: ${formatNumber(stackTake)}個`}\n\n` +
         `${lang === "en" ? "What would you like to do?" : "取り出し方法を選んでください。"}`
-    )
-    .button(
-      lang === "en"
-        ? `Take 1 stack (${formatNumber(stackTake)})`
-        : `取り出し（1スタック = ${formatNumber(stackTake)}個）`
-    )
-    .button(lang === "en" ? "Quantity details" : "数量詳細")
+    );
+  const icon = iconPathFor(typeId);
+  const takeLabel =
+    lang === "en"
+      ? `Take 1 stack (${formatNumber(stackTake)})`
+      : `取り出し（1スタック = ${formatNumber(stackTake)}個）`;
+  const detailLabel = lang === "en" ? "Quantity details" : "数量詳細";
+  if (icon) {
+    form.button(takeLabel, icon);
+    form.button(detailLabel, icon);
+  } else {
+    form.button(takeLabel);
+    form.button(detailLabel);
+  }
+  form
     .show(player)
     .then((response) => {
       if (response.canceled || response.selection === undefined) return;
