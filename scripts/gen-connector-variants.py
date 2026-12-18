@@ -229,8 +229,7 @@ def variant_hex() -> Image.Image:
 
 
 VARIANTS = [
-    ("current", "Current", None),
-    ("a_ports", "A: 4-Port Socket", variant_ports),
+    ("a_ports", "A: 4-Port Socket (Adopted)", variant_ports),
     ("b_chip", "B: Circuit Chip", variant_chip),
     ("c_jack", "C: Front Jack", variant_jack),
     ("d_weave", "D: Data Weave", variant_weave),
@@ -240,14 +239,10 @@ VARIANTS = [
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    current_path = RP / "textures" / "blocks" / "storage_center_network_connector.png"
     images: list[tuple[str, str, Image.Image]] = []
     for key, label, fn in VARIANTS:
-        if fn is None:
-            img = Image.open(current_path).convert("RGBA")
-        else:
-            img = fn()
-            img.resize((16, 16), Image.NEAREST).save(OUT / f"connector_{key}.png")
+        img = fn()
+        img.resize((16, 16), Image.NEAREST).save(OUT / f"connector_{key}.png")
         images.append((key, label, img))
 
     # contact sheet at 8x scale with labels

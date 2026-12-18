@@ -55,27 +55,34 @@ def frame_16() -> Image.Image:
 
 
 def make_connector() -> Image.Image:
+    """Storage Network Connector: 4-port socket around a central hub (variant A)."""
     img = frame_16()
     rect(img, 2, 2, 13, 13, SLATE)
     rect(img, 3, 3, 12, 12, DARK)
-    # cross arms to adjacent blocks
-    rect(img, 1, 6, 14, 9, SLATE)
-    rect(img, 1, 6, 14, 6, LIGHT)
-    rect(img, 1, 9, 14, 9, OUTLINE)
-    rect(img, 6, 1, 9, 14, SLATE)
-    rect(img, 6, 1, 6, 14, LIGHT)
-    rect(img, 9, 1, 9, 14, OUTLINE)
-    # center hub
-    rect(img, 4, 4, 11, 11, TEAL)
-    rect(img, 5, 5, 10, 10, BLUE)
-    rect(img, 6, 6, 9, 9, DARK)
-    rect(img, 7, 7, 8, 8, CYAN)
-    img.putpixel((7, 7), WHITE)
-    # port indicators on each side
-    for x, y, c in ((2, 7, GREEN), (13, 7, GREEN), (7, 2, CYAN), (7, 13, CYAN)):
-        img.putpixel((x, y), c)
-    for x, y in ((2, 8), (13, 8), (8, 2), (8, 13)):
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        img.putpixel((x, y), SLATE)
+    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
         img.putpixel((x, y), LIGHT)
+
+    # four recessed port sockets
+    rect(img, 6, 2, 9, 4, OUTLINE)
+    rect(img, 7, 3, 8, 3, TEAL)
+    rect(img, 7, 4, 8, 4, GREEN)
+    rect(img, 6, 11, 9, 13, OUTLINE)
+    rect(img, 7, 12, 8, 12, TEAL)
+    rect(img, 7, 11, 8, 11, GREEN)
+    rect(img, 2, 6, 4, 9, OUTLINE)
+    rect(img, 3, 7, 3, 8, TEAL)
+    rect(img, 4, 7, 4, 8, CYAN)
+    rect(img, 11, 6, 13, 9, OUTLINE)
+    rect(img, 12, 7, 12, 8, TEAL)
+    rect(img, 11, 7, 11, 8, CYAN)
+
+    # central hub
+    rect(img, 5, 5, 10, 10, OUTLINE)
+    rect(img, 6, 6, 9, 9, TEAL)
+    rect(img, 7, 7, 8, 8, BLUE)
+    img.putpixel((7, 7), WHITE)
     return img
 
 
