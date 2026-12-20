@@ -4,10 +4,10 @@
 
 - GitHub Releases: **公開済み** — https://github.com/natu079/mcaddon_storage-center/releases/tag/v1.0.0
 - GitHub リポジトリ: **公開** — https://github.com/natu079/mcaddon_storage-center
-- CurseForge: **審査中** — 管理画面 https://authors.curseforge.com/#/projects/1884045 （公開 URL: https://www.curseforge.com/minecraft-bedrock/addons/storage-center）
-  - ファイル: `Storage Center v1.0.0`（Release / 26.70 / Under Review）
+- CurseForge: **公開済み** — https://www.curseforge.com/minecraft-bedrock/addons/storage-center （管理画面: https://authors.curseforge.com/#/projects/1884045）
+  - ファイル: `Storage Center v1.0.0`（Release / 26.70 / Approved）
   - ライセンス: MIT / Allow distribution to 3rd party
-- MCPEDL: CurseForge 承認後に同期予定 — https://mcpedl.com/storage-center/
+- MCPEDL: **公開済み** — https://mcpedl.com/storage-center/ （CurseForge Import 実行済み・同期確認済み）
 - クラフターズコロニー: **公開済み** — https://minecraft-mcworld.com/283122/ （v1.0.0 ファイルに更新済み）
 - AORIN: **公開済み** — https://aorin.net/v/Storage-Center-fVuG/ （v1.0.0 ファイルに更新済み）
 
