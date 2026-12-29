@@ -197,6 +197,18 @@ def pixel_text(text: str, size: int, scale: int, color, shadow=(20, 26, 34, 255)
     return low.resize(((w + 1) * scale, (h + 1) * scale), Image.NEAREST)
 
 
+def credit_text(text: str, color=(222, 206, 162, 255), shadow=(4, 6, 12, 255)):
+    font = ImageFont.truetype(FONT, 16)
+    box = font.getbbox(text)
+    w = box[2] - box[0] + 6
+    h = box[3] - box[1] + 6
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.text((3 - box[0], 3 - box[1] + 1), text, font=font, fill=shadow)
+    d.text((3 - box[0], 3 - box[1]), text, font=font, fill=color)
+    return layer
+
+
 def draw_thumbnail(icon: Image.Image) -> Image.Image:
     width, height = 720, 340
     image = Image.new("RGBA", (width, height), (23, 32, 43, 255))
@@ -222,8 +234,7 @@ def draw_thumbnail(icon: Image.Image) -> Image.Image:
     image.alpha_composite(pixel_text("ONE TERMINAL", 10, 2, cyan), (338, 196))
     image.alpha_composite(pixel_text("ALL YOUR CHESTS", 10, 2, muted), (338, 218))
     image.alpha_composite(pixel_text("MINECRAFT BEDROCK ADDON", 8, 2, dim), (338, 268))
-    image.alpha_composite(pixel_text("NATUNOA Studio / natu079", 7, 2, (206, 186, 136, 255)), (338, 294))
-
+    image.alpha_composite(credit_text("NATUNOA Studio / natu079"), (338, 283))
     return image
 
 
